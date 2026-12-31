@@ -52,7 +52,8 @@ The spec's 14 tables, plus:
 | `inbound_events` | Store webhooks before processing: fast ack to Meta, dedupe, replay after bugs. Personal data → purge after 30 days. |
 | `usage_events` | Monthly WhatsApp + AI usage (spec). AI calls by the client messenger and morning summary are not recorded anywhere else. |
 | `alerts` | ~8 spec situations "alert the adviser"; each needs seen/dismissed state. |
-| `document_checklists` (only if B-08 = yes) | Reusable required-item lists per type of work. |
+| `work_types`, `work_type_papers` | Kinds of work and their editable starter paper lists (C-18). |
+| `works` | One piece of work for a client: kind, period, status. Required items and follow-ups belong to it; a document can be linked to several. |
 
 Fields instead of tables: on `messages` — idempotency key (unique), `sending` status; on `clients` — last inbound WhatsApp time (24h rule), paused-until, stop-requested; on `documents` — match source, match confidence, review decision, verified-by/at. Dropped from an earlier draft as overengineering: separate `outbox` and `required_item_matches` tables.
 
