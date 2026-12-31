@@ -155,3 +155,42 @@ def revoke_session(db: Session, user: User, session_id: int) -> bool:
     )
     db.commit()
     return result.rowcount > 0
+
+
+def _the_adviser(db: Session) -> User:
+    user = db.scalar(select(User).order_by(User.id).limit(1))
+    if user is None:
+        raise ValueError("No adviser account yet. Run create-user first.")
+    return user
+
+
+def _log_out_everywhere(db: Session, user: User) -> None:
+    db.execute(
+        update(LoginSession)
+        .where(LoginSession.user_id == user.id, LoginSession.revoked_at.is_(None))
+        .values(revoked_at=_now())
+    )
+
+
+def reset_authenticator(db: Session) -> str:
+    """New authenticator secret (lost or replaced phone). Every device is logged out, since the old
+    phone may be in someone else's hands. Only reachable from the server's command line."""
+    user = _the_adviser(db)
+    user.totp_secret = new_totp_secret()
+    user.failed_logins = 0
+    user.locked_until = None
+    _log_out_everywhere(db, user)
+    db.commit()
+    return totp_uri(user.totp_secret, user.username, get_settings().totp_issuer)
+
+
+def reset_password(db: Session, new_password: str) -> None:
+    """Set a new password (forgotten or leaked). Every device is logged out. Command line only."""
+    if len(new_password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
+    user = _the_adviser(db)
+    user.password_hash = hash_password(new_password)
+    user.failed_logins = 0
+    user.locked_until = None
+    _log_out_everywhere(db, user)
+    db.commit()

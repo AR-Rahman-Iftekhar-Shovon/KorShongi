@@ -121,3 +121,33 @@ def test_bearer_token_works_for_future_native_app(db, account):
     r = auth_service.login(db, "mahmud", PASSWORD, code_for(account))
     client = TestClient(create_app())
     assert client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {r.token}"}).status_code == 200
+
+
+@requires_db
+def test_reset_authenticator_gives_new_secret_and_logs_out_everywhere(db, account):
+    old_secret = account.user.totp_secret
+    r = auth_service.login(db, "mahmud", PASSWORD, code_for(account))
+    uri = auth_service.reset_authenticator(db)
+    new_secret = account.user.totp_secret
+    assert new_secret != old_secret and f"secret={new_secret}" in uri
+    assert auth_service.user_for_token(db, r.token) is None
+    assert auth_service.login(db, "mahmud", PASSWORD, pyotp.TOTP(new_secret).now()).token
+
+
+@requires_db
+def test_reset_password_unlocks_and_logs_out_everywhere(db, account):
+    r = auth_service.login(db, "mahmud", PASSWORD, code_for(account))
+    for _ in range(5):
+        with pytest.raises(auth_service.AuthError):
+            auth_service.login(db, "mahmud", "wrong password", "000000")
+    with pytest.raises(ValueError):
+        auth_service.reset_password(db, "short")
+    auth_service.reset_password(db, "a brand new password")
+    assert auth_service.user_for_token(db, r.token) is None
+    assert auth_service.login(db, "mahmud", "a brand new password", code_for(account)).token
+
+
+@requires_db
+def test_resets_need_an_account(db):
+    with pytest.raises(ValueError):
+        auth_service.reset_authenticator(db)
