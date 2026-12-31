@@ -54,21 +54,24 @@ docker-compose.dev.yml Local PostgreSQL + Valkey
 
 Requirements: Node 24+, pnpm 10, Python 3.14, [uv](https://docs.astral.sh/uv/), Docker Desktop.
 
+First time:
+
 ```bash
-# frontend → http://localhost:5173
+docker compose -f docker-compose.dev.yml up -d   # database and queue
 pnpm install
-pnpm dev
-
-# database and queue (start first)
-docker compose -f docker-compose.dev.yml up -d
-
-# backend → http://127.0.0.1:8000/api/v1/health
 cd backend
 uv sync
 uv run python -m alembic upgrade head      # create / update tables
-uv run python -m app.cli create-user       # once: adviser account; scan the QR code with an authenticator app
-uv run python -m uvicorn app.main:app --reload
+uv run python -m app.cli create-user       # adviser account; scan the QR code with an authenticator app
 ```
+
+Every day (Docker Desktop running):
+
+```bash
+pnpm dev        # backend on :8000 and web app on http://localhost:5173 together; Ctrl+C stops both
+```
+
+`pnpm dev:api` and `pnpm dev:web` start one side only.
 
 ## Checks
 
