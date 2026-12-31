@@ -31,3 +31,6 @@ export const fmtDayMonth = (iso: string, lng: string) =>
 /** Hour of day in Dhaka, for greetings. */
 export const dhakaHour = (d = new Date()) =>
   Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: brand.timeZone }).format(d));
+
+/** Bangla digits typed on a Bangla keyboard (০–৯) become 0–9, so codes and numbers work in either script. */
+export const toAsciiDigits = (s: string) => s.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6));

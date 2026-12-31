@@ -5,28 +5,39 @@ import "./index.css";
 import "./i18n";
 import { AppShell } from "./components/layout/AppShell";
 import { SendingProvider } from "./components/layout/SendingControl";
+import { AuthProvider } from "./auth/AuthProvider";
+import { RequireLogin } from "./auth/RequireLogin";
+import { LoginPage } from "./pages/login/LoginPage";
 import { TodayPage } from "./pages/today/TodayPage";
 import { ComingSoonPage } from "./pages/placeholder/ComingSoonPage";
 
 const router = createBrowserRouter([
+  { path: "/login", element: <LoginPage /> },
   {
-    element: <AppShell />,
+    element: <RequireLogin />,
     children: [
-      { index: true, element: <TodayPage /> },
-      { path: "clients", element: <ComingSoonPage area="clients" /> },
-      { path: "followups", element: <ComingSoonPage area="followups" /> },
-      { path: "calendar", element: <ComingSoonPage area="calendar" /> },
-      { path: "inbox", element: <ComingSoonPage area="inbox" /> },
-      { path: "chat", element: <ComingSoonPage area="chat" /> },
-      { path: "more", element: <ComingSoonPage area="more" /> },
+      {
+        element: <AppShell />,
+        children: [
+          { index: true, element: <TodayPage /> },
+          { path: "clients", element: <ComingSoonPage area="clients" /> },
+          { path: "followups", element: <ComingSoonPage area="followups" /> },
+          { path: "calendar", element: <ComingSoonPage area="calendar" /> },
+          { path: "inbox", element: <ComingSoonPage area="inbox" /> },
+          { path: "chat", element: <ComingSoonPage area="chat" /> },
+          { path: "more", element: <ComingSoonPage area="more" /> },
+        ],
+      },
     ],
   },
 ]);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <SendingProvider>
-      <RouterProvider router={router} />
-    </SendingProvider>
+    <AuthProvider>
+      <SendingProvider>
+        <RouterProvider router={router} />
+      </SendingProvider>
+    </AuthProvider>
   </StrictMode>,
 );

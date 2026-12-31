@@ -13,10 +13,9 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { Logo } from "../ui/Logo";
-import { Avatar } from "../ui/Avatar";
 import { SendingToggle, StoppedBanner } from "./SendingControl";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { brand } from "../../config/brand";
+import { AccountMenu } from "./AccountMenu";
 
 type Item = { to: string; key: string; icon: Icon; badge?: number };
 
@@ -52,8 +51,7 @@ function IconButton({ label, children, dot }: { label: string; children: React.R
 }
 
 export function AppShell() {
-  const { t, i18n } = useTranslation();
-  const me = brand.adviserName[i18n.language === "bn" ? "bn" : "en"];
+  const { t } = useTranslation();
 
   return (
     <div className="min-h-dvh lg:p-5">
@@ -105,7 +103,10 @@ export function AppShell() {
                 <Bell size={18} />
               </IconButton>
               <span className="hidden lg:inline-flex">
-                <Avatar name={me} size={40} />
+                <AccountMenu />
+              </span>
+              <span className="lg:hidden">
+                <AccountMenu size={36} />
               </span>
             </div>
           </div>
