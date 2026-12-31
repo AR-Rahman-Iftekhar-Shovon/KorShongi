@@ -1,0 +1,73 @@
+# Decision log
+
+Status values: **Confirmed** (owner approved) · **Proposed** (recommended, waiting for approval) · **Research** (needs investigation before a recommendation) · **Business input** (only the owner/adviser can answer).
+
+When a decision changes status, edit its line here and note the date. Do not delete superseded decisions; mark them **Superseded**.
+
+## Confirmed
+
+| # | Decision | Date |
+|---|---|---|
+| C-01 | Backend is FastAPI (replaces the spec's Django recommendation). | 2026-12-31 |
+| C-02 | Phase-1 app is a responsive, mobile-first PWA for the adviser only (phone, tablet, desktop). No client-facing app. | 2026-12-31 |
+| C-03 | No native app now. A React Native/Expo app may follow; the API and business logic must be reusable by it. | 2026-12-31 |
+| C-04 | The requirements document stays unchanged; it is the business source of truth. | 2026-12-31 |
+| C-05 | Git operations (commit, push, merge, release) are done by the owner only. | 2026-12-31 |
+| C-06 | Built by the owner first for their own use, intended for a real adviser and possibly sold or shown in a portfolio later. v1 stays single-user, but adviser name, office name, branding and the agent's display name are settings, never hard-coded (e.g. the spec's "I have informed sir" reply is a template). | 2026-12-31 |
+| C-07 | Target devices: Android first, iPhone supported later. | 2026-12-31 |
+| C-08 | ~~Working name Tagid~~ **Superseded** by C-09. | 2026-12-31 |
+| C-09 | ~~Product name TaxAss~~ **Superseded** by C-12. | 2026-12-31 |
+| C-12 | Product name **Korshongi** (কর-সঙ্গী, "tax companion"), chosen by the owner, with the owner's app icon (blue + green). Name lives in `apps/web/src/config/brand.ts` and the API title. | 2026-12-31 |
+| C-10 | Dev runtime per P-12: Python 3.14 (Celery 5.7, FastAPI, SQLAlchemy 2.1, psycopg 3.3 all list it), PostgreSQL 18, Node 24, pnpm 10. Re-check before production. | 2026-12-31 |
+| C-11 | ~~Design direction "Nothi"~~ **Superseded**: rejected by the owner as too generic. Replaced by C-13. | 2026-12-31 |
+| C-13 | UI follows the visual language of the owner's reference screenshots (modern premium SaaS, kept locally) with colours from the owner's app icon. See `design-system.md`. | 2026-12-31 |
+
+## Proposed (owner's stated preference, final approval pending)
+
+| # | Proposal | Why | Trade-off |
+|---|---|---|---|
+| P-01 | React + Vite + TypeScript PWA | Private app, no SSR/SEO need; same language and libraries as a future Expo app | Routing/data fetching chosen by us (React Router, TanStack Query) |
+| P-02 | Monorepo: `frontend/` (pnpm workspace) and `backend/` (uv); a generated API client and `mobile/` (Expo) may be added later | One place for API + generated TS client; Expo can reuse the client | No Turborepo/Nx until build times justify it |
+| P-03 | SQLAlchemy 2.x + Alembic, **synchronous** service layer | Celery tasks and FastAPI routes call the same plain functions; avoids async/sync mixing traps | Chat streaming uses async only at the edge |
+| P-04 | Celery + Redis, one beat instance, minute-level DB poll for due follow-ups | Spec-endorsed, mature, retries/scheduling built in | Celery tends to lag new Python releases — constrains Python version |
+| P-05 | Bangla + English UI with a language switcher | Adviser and guide are Bangla-first | All strings through i18n from day one |
+| P-06 | No SQLAdmin unless a real requirement appears | Keeps the attack surface and code small | Data fixes go through the app or a migration script |
+| P-07 | Auth built in-house on proven libraries: argon2 hashes, TOTP second step (optional passkey), opaque server-side session tokens (httpOnly cookie for PWA, bearer for native later) | One user; trivial device list and remote logout; no JWT revocation problem | We own the code → senior security review required (already in spec) |
+| P-08 | Extra tables: `users`, `sessions`, `inbound_events`, `usage_events`, `alerts` (reasons in architecture.md) | Each covers a spec requirement the 14 tables can't hold | — |
+| P-09 | Document lifecycle with separate receipt / AI suggestion / adviser decision / adviser verification fields | AI output can never look like adviser verification | Slightly more fields |
+| P-10 | At-least-once sending + idempotency key on `messages`; uncertain sends held for the adviser | Spec: restart must not lose or duplicate | WhatsApp has no native idempotency key, so a rare crash window needs human check |
+| P-11 | Polling (15–30 s) + Web Push for urgent alerts; no WebSocket/SSE in v1 | One user; simpler | iOS push only after home-screen install |
+| P-12 | Version policy: newest Python and PostgreSQL versions that all core libraries officially support, pinned in Docker | Avoid choosing by number | Re-check at Phase 1 start |
+| P-13 | Docker Compose on one VPS: api, worker, beat, postgres, redis, Caddy (HTTPS) | Spec's deployment model | Single server = backup/restore discipline matters |
+| P-15 | Valkey instead of Redis for the Celery broker | BSD licence (Redis 8 is AGPL/RSAL), protocol-compatible, no licensing question if the product is sold | Celery talks to it as "redis://" |
+| P-14 | UI kit: Tailwind CSS + Radix-based components (shadcn/ui copied in, then restyled), Lucide or Phosphor icons | Accessible primitives, full control of look | Design system must be ours, not shadcn defaults |
+
+## Research (to do in Phase 0)
+
+| # | Question | Notes |
+|---|---|---|
+| R-01 | WhatsApp provider for coexistence onboarding | Direct Cloud API can't onboard an existing app number unless we become a Meta Tech Provider. See `research/whatsapp-coexistence.md`. |
+| R-02 | Meta's current policy on AI agents in WhatsApp | Spec asks to check before launch |
+| R-03 | AI provider | Bake-off on Bangla/English/Banglish: understanding, tool-call accuracy, refusals, cost, no-training/retention terms |
+| R-04 | Hosting provider and region | Singapore/Mumbai latency; billing in adviser's name; ≥4 GB RAM |
+| R-05 | File storage | Encrypted local volume + off-site backup vs S3-compatible |
+| R-06 | Malware scanning of inbound files | ClamAV (~1 GB RAM) vs strict type checks only |
+| R-07 | Email integration | Depends on B-01 |
+| R-08 | Monitoring/logging | Error tracking + uptime check; keep cheap |
+
+## Business input needed
+
+| # | Question | Blocks |
+|---|---|---|
+| B-01 | Which email account/provider does the adviser use (Gmail, Workspace, other)? No real adviser yet → development uses a local test mailbox; decide before the pilot. | Phase 5 pilot |
+| B-02 | Monthly running budget (code is owned by the owner — answered) | Before paid services |
+| B-03 | Keep the existing WhatsApp Business number with coexistence (limits apply), or use a new/API-only number? No real adviser yet → development uses Meta's free test number; decide before the pilot. | Phase 5 pilot |
+| B-04 | ~~Adviser's phone~~ — answered, see C-07 | — |
+| B-05 | Keep a "Verified" status (adviser-only), or are Accepted/Rejected enough? | Phase 1 data model |
+| B-06 | Does the agent thank the client when the last file arrives (spec) or only after the adviser accepts? | Phase 2 |
+| B-07 | Can one required item need several files (e.g. 3 bank statements)? | Phase 1 data model |
+| B-08 | Save a document checklist per type of work in v1? | Phase 2 |
+| B-09 | How should urgent alerts reach the adviser: app/push only, or also their own WhatsApp/email? | Phase 3 |
+| B-10 | Import the last 6 months of WhatsApp chats when connecting? | Phase 3 |
+| B-11 | ~~Brand~~ — working name chosen (C-08); logo and colours proposed in Phase 0 design | — |
+| B-12 | Free support period; data location advice from a lawyer | Phase 5 / hosting |
