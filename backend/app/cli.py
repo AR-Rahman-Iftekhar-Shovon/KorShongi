@@ -4,6 +4,8 @@ import argparse
 import getpass
 import sys
 
+import segno
+
 from app.db.session import _session_factory
 from app.services import auth_service
 
@@ -21,8 +23,12 @@ def create_user() -> int:
         except ValueError as e:
             print(e)
             return 1
-    print("\nAccount created. Add it to Google Authenticator (or any authenticator app):")
-    print("  Open the app > + > Enter a setup key, or turn this link into a QR code:")
+    print("\nAccount created. Scan this QR code with Google Authenticator (or any authenticator app):\n")
+    if hasattr(sys.stdout, "reconfigure"):
+        # QR blocks are Unicode; old Windows code pages cannot print them
+        sys.stdout.reconfigure(encoding="utf-8")
+    segno.make(account.totp_uri, error="m").terminal(compact=True)
+    print("\nCannot scan? In the app choose + > Enter a setup key and type the secret from this link:")
     print(f"  {account.totp_uri}\n")
     return 0
 
