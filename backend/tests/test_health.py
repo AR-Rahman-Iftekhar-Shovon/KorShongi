@@ -1,3 +1,5 @@
+import base64
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -31,7 +33,20 @@ def test_sending_cannot_be_enabled_outside_production():
 def test_production_refuses_the_development_database():
     with pytest.raises(ValueError):
         Settings(env="production", database_url=DEV_DATABASE_URL)
-    assert Settings(env="production", database_url="postgresql+pg8000://u:p@db/prod").env == "production"
+    own_key = base64.b64encode(b"k" * 32).decode()
+    prod_db = "postgresql+pg8000://u:p@db/prod"
+    assert Settings(env="production", database_url=prod_db, field_key=own_key).env == "production"
+
+
+def test_production_refuses_the_development_encryption_key():
+    with pytest.raises(ValueError):
+        Settings(env="production", database_url="postgresql+pg8000://u:p@db/prod")
+
+
+def test_encryption_key_must_be_32_bytes():
+    for bad in ("", "not base64!", base64.b64encode(b"short").decode()):
+        with pytest.raises(ValueError):
+            Settings(field_key=bad)
 
 
 @pytest.mark.skipif(not database_is_reachable(), reason="local PostgreSQL not running (docker compose up)")
