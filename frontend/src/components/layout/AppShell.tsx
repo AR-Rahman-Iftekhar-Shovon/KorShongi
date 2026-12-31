@@ -12,10 +12,11 @@ import {
   MagnifyingGlass,
   type Icon,
 } from "@phosphor-icons/react";
-import { Logo, Avatar } from "./ui";
-import { SendingToggle, StoppedBanner } from "./Sending";
+import { Logo } from "../ui/Logo";
+import { Avatar } from "../ui/Avatar";
+import { SendingToggle, StoppedBanner } from "./SendingControl";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { brand } from "../config/brand";
+import { brand } from "../../config/brand";
 
 type Item = { to: string; key: string; icon: Icon; badge?: number };
 

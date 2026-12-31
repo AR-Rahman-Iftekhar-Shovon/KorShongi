@@ -4,7 +4,7 @@ import { Sparkle } from "@phosphor-icons/react";
 
 export type Area = "clients" | "followups" | "inbox" | "calendar" | "chat" | "more";
 
-export function ComingSoon({ area }: { area: Area }) {
+export function ComingSoonPage({ area }: { area: Area }) {
   const { t } = useTranslation();
   return (
     <section className="card mx-auto mt-8 max-w-md p-8 text-center">
