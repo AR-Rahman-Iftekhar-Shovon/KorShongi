@@ -21,6 +21,17 @@ class Settings(BaseSettings):
     # Matches docker-compose.dev.yml. Production must set KORSHONGI_DATABASE_URL.
     database_url: str = DEV_DATABASE_URL
 
+    # Login and sessions
+    session_days: int = 30
+    login_max_failures: int = 5
+    login_lockout_minutes: int = 15
+    totp_issuer: str = "Korshongi"
+
+    @property
+    def cookie_secure(self) -> bool:
+        """Cookies travel only over HTTPS outside local development."""
+        return self.env == "production"
+
     def model_post_init(self, __context: object) -> None:
         if self.outbound_sending_enabled and self.env != "production":
             raise ValueError("Outbound sending can only be enabled in production.")

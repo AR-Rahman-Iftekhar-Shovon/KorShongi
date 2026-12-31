@@ -10,6 +10,7 @@ dependencies = [
   "sqlalchemy>=2.1",
   "alembic>=1.14",
   "pg8000>=1.31",
+  "pyotp>=2.9",
 ]
 
 [dependency-groups]
@@ -32,4 +33,6 @@ ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
 # Alembic-generated files: unused `sa`/`op` imports are part of the template
-"migrations/versions/*" = ["F401", "I001"]
+"migrations/versions/*" = ["F401", "I001", "E501"]
+# Tests use fixed, fake credentials
+"tests/*" = ["S105", "S106"]
