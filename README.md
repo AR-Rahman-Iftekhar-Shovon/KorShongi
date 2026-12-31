@@ -33,7 +33,8 @@ Korshongi never gives tax advice, files returns or marks a document as verified.
 
 ```
 frontend/              Web app (PWA)
-  src/pages/           One folder per screen (today/, ...)
+  src/pages/           One folder per screen (login/, today/, ...)
+  src/api/, src/auth/  API calls, login state and the login guard
   src/components/      layout/ (app shell, nav) and ui/ (avatar, chips, ...)
   src/i18n/            Bangla and English strings
   src/demo-data/       Synthetic data for screens not yet connected to the API
@@ -65,7 +66,7 @@ docker compose -f docker-compose.dev.yml up -d
 cd backend
 uv sync
 uv run python -m alembic upgrade head      # create / update tables
-uv run python -m app.cli create-user       # once: adviser account + authenticator setup
+uv run python -m app.cli create-user       # once: adviser account; scan the QR code with an authenticator app
 uv run python -m uvicorn app.main:app --reload
 ```
 
