@@ -7,6 +7,9 @@ dependencies = [
   "fastapi>=0.170",
   "uvicorn[standard]>=0.30",
   "pydantic-settings>=2.6",
+  "sqlalchemy>=2.1",
+  "alembic>=1.14",
+  "pg8000>=1.31",
 ]
 
 [dependency-groups]
@@ -26,3 +29,7 @@ target-version = "py314"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S"]
 ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic-generated files: unused `sa`/`op` imports are part of the template
+"migrations/versions/*" = ["F401", "I001"]

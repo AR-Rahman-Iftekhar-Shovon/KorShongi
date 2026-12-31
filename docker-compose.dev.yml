@@ -1,4 +1,5 @@
 # Local development services only. Ports bind to 127.0.0.1 so nothing is exposed to the network.
+name: korshongi
 services:
   db:
     image: postgres:18-alpine
