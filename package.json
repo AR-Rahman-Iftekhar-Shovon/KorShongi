@@ -3,8 +3,13 @@
   "private": true,
   "packageManager": "pnpm@10.34.11",
   "scripts": {
-    "dev": "pnpm --filter korshongi-frontend dev",
+    "dev": "concurrently -k -n api,web -c blue,green \"pnpm dev:api\" \"pnpm dev:web\"",
+    "dev:api": "py -3.14 -m uv run --directory backend python -m uvicorn app.main:app --reload --port 8000",
+    "dev:web": "pnpm --filter korshongi-frontend dev",
     "build": "pnpm --filter korshongi-frontend build",
     "typecheck": "pnpm --filter korshongi-frontend typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
