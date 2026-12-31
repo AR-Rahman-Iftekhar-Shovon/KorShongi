@@ -20,6 +20,7 @@ When a decision changes status, edit its line here and note the date. Do not del
 | C-12 | Product name **Korshongi** (কর-সঙ্গী, "tax companion"), chosen by the owner, with the owner's app icon (blue + green). Name lives in `apps/web/src/config/brand.ts` and the API title. | 2026-12-31 |
 | C-10 | Dev runtime per P-12: Python 3.14 (Celery 5.7, FastAPI, SQLAlchemy 2.1, psycopg 3.3 all list it), PostgreSQL 18, Node 24, pnpm 10. Re-check before production. | 2026-12-31 |
 | C-11 | ~~Design direction "Nothi"~~ **Superseded**: rejected by the owner as too generic. Replaced by C-13. | 2026-12-31 |
+| C-14 | PostgreSQL driver **pg8000** (pure Python) with SQLAlchemy 2 + Alembic. psycopg's binary build is blocked by Windows Smart App Control on the dev machine; pg8000 needs no native DLL and is fast enough for one adviser. Revisit only if performance requires. | 2026-12-31 |
 | C-13 | UI follows the visual language of the owner's reference screenshots (modern premium SaaS, kept locally) with colours from the owner's app icon. See `design-system.md`. | 2026-12-31 |
 
 ## Proposed (owner's stated preference, final approval pending)

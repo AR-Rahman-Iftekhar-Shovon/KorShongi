@@ -40,6 +40,8 @@ frontend/              Web app (PWA)
 backend/               API and background jobs
   app/api/v1/          HTTP routes
   app/core/            Settings and shared setup
+  app/db/              Database models and sessions
+  migrations/          Alembic schema migrations
   tests/
 docs/                  Architecture, design system, decisions, research
 docker-compose.dev.yml Local PostgreSQL + Valkey
@@ -54,13 +56,14 @@ Requirements: Node 24+, pnpm 10, Python 3.14, [uv](https://docs.astral.sh/uv/), 
 pnpm install
 pnpm dev
 
+# database and queue (start first)
+docker compose -f docker-compose.dev.yml up -d
+
 # backend → http://127.0.0.1:8000/api/v1/health
 cd backend
 uv sync
+uv run python -m alembic upgrade head      # create / update tables
 uv run python -m uvicorn app.main:app --reload
-
-# database and queue
-docker compose -f docker-compose.dev.yml up -d
 ```
 
 ## Checks
