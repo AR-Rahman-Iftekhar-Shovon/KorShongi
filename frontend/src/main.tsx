@@ -10,6 +10,7 @@ import { RequireLogin } from "./auth/RequireLogin";
 import { LoginPage } from "./pages/login/LoginPage";
 import { DevicesPage } from "./pages/devices/DevicesPage";
 import { TodayPage } from "./pages/today/TodayPage";
+import { ClientsPage } from "./pages/clients/ClientsPage";
 import { ComingSoonPage } from "./pages/placeholder/ComingSoonPage";
 
 const router = createBrowserRouter([
@@ -21,7 +22,7 @@ const router = createBrowserRouter([
         element: <AppShell />,
         children: [
           { index: true, element: <TodayPage /> },
-          { path: "clients", element: <ComingSoonPage area="clients" /> },
+          { path: "clients", element: <ClientsPage /> },
           { path: "followups", element: <ComingSoonPage area="followups" /> },
           { path: "calendar", element: <ComingSoonPage area="calendar" /> },
           { path: "inbox", element: <ComingSoonPage area="inbox" /> },

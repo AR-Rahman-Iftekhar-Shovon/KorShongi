@@ -1,0 +1,78 @@
+import { useTranslation } from "react-i18next";
+import type { ClientListItem } from "../../api/clients";
+import { Avatar } from "../../components/ui/Avatar";
+
+function NoPermission() {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex rounded-full bg-soft px-2 py-0.5 text-[11.5px] font-semibold text-subtle">
+      {t("clients.noPermission")}
+    </span>
+  );
+}
+
+const contactLine = (c: ClientListItem) => c.main_contact?.phone ?? c.main_contact?.email ?? null;
+
+/** Table on tablet and desktop, list on phones. */
+export function ClientRows({ clients }: { clients: ClientListItem[] }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <table className="mt-4 hidden w-full table-fixed text-left md:table">
+        <thead>
+          <tr className="text-xs text-subtle">
+            <th className="w-[36%] pb-2 font-semibold">{t("clients.col.client")}</th>
+            <th className="w-[18%] pb-2 font-semibold">{t("clients.col.type")}</th>
+            <th className="w-[26%] pb-2 font-semibold">{t("clients.col.contact")}</th>
+            <th className="pb-2 font-semibold">{t("clients.col.messages")}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line border-t border-line">
+          {clients.map((c) => (
+            <tr key={c.id}>
+              <td className="py-3 pr-3">
+                <span className="flex items-center gap-3">
+                  <Avatar name={c.name} channel={c.preferred_channel} size={38} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-ink">{c.name}</span>
+                    <span className="block truncate text-xs text-subtle">{c.business_name}</span>
+                  </span>
+                </span>
+              </td>
+              <td className="truncate py-3 pr-3 text-[13px] text-body">{t(`clients.types.${c.type}`)}</td>
+              <td className="py-3 pr-3">
+                <span className="block truncate text-[13px] text-body">{c.main_contact?.name ?? t("clients.noContact")}</span>
+                <span className="num block truncate text-xs text-subtle">{contactLine(c)}</span>
+              </td>
+              <td className="py-3">
+                {c.message_permission ? (
+                  <span className="text-[13px] text-body">{t(`channel.${c.preferred_channel}`)}</span>
+                ) : (
+                  <NoPermission />
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <ul className="mt-2 divide-y divide-line md:hidden">
+        {clients.map((c) => (
+          <li key={c.id} className="flex items-start gap-3 py-3.5">
+            <Avatar name={c.name} channel={c.preferred_channel} size={42} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[15px] font-semibold text-ink">{c.name}</div>
+              <div className="truncate text-xs text-subtle">{c.business_name || t(`clients.types.${c.type}`)}</div>
+              <div className="num mt-1 truncate text-[13px] text-body">{contactLine(c) ?? t("clients.noContact")}</div>
+              {!c.message_permission && (
+                <div className="mt-1.5">
+                  <NoPermission />
+                </div>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

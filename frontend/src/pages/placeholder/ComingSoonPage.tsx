@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Sparkle } from "@phosphor-icons/react";
 
-export type Area = "clients" | "followups" | "inbox" | "calendar" | "chat" | "more";
+export type Area = "followups" | "inbox" | "calendar" | "chat" | "more";
 
 export function ComingSoonPage({ area }: { area: Area }) {
   const { t } = useTranslation();
