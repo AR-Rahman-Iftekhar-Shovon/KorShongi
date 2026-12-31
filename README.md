@@ -73,6 +73,13 @@ pnpm dev        # backend on :8000 and web app on http://localhost:5173 together
 
 `pnpm dev:api` and `pnpm dev:web` start one side only.
 
+Locked out? Run these on the server (inside `backend/`); each logs out every device:
+
+```bash
+uv run python -m app.cli reset-authenticator   # lost or new phone: prints a new QR code
+uv run python -m app.cli reset-password        # forgotten password
+```
+
 ## Checks
 
 ```bash
