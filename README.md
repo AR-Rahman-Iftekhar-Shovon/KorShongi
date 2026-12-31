@@ -40,7 +40,9 @@ frontend/              Web app (PWA)
 backend/               API and background jobs
   app/api/v1/          HTTP routes
   app/core/            Settings and shared setup
-  app/db/              Database models and sessions
+  app/db/              Database engine, sessions, model registry
+  app/models/          Database tables (one file per table)
+  app/services/        Business rules (used by API, CLI and jobs)
   migrations/          Alembic schema migrations
   tests/
 docs/                  Architecture, design system, decisions, research
@@ -63,6 +65,7 @@ docker compose -f docker-compose.dev.yml up -d
 cd backend
 uv sync
 uv run python -m alembic upgrade head      # create / update tables
+uv run python -m app.cli create-user       # once: adviser account + authenticator setup
 uv run python -m uvicorn app.main:app --reload
 ```
 
