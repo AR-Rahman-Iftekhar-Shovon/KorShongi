@@ -8,6 +8,7 @@ import { SendingProvider } from "./components/layout/SendingControl";
 import { AuthProvider } from "./auth/AuthProvider";
 import { RequireLogin } from "./auth/RequireLogin";
 import { LoginPage } from "./pages/login/LoginPage";
+import { DevicesPage } from "./pages/devices/DevicesPage";
 import { TodayPage } from "./pages/today/TodayPage";
 import { ComingSoonPage } from "./pages/placeholder/ComingSoonPage";
 
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
           { path: "inbox", element: <ComingSoonPage area="inbox" /> },
           { path: "chat", element: <ComingSoonPage area="chat" /> },
           { path: "more", element: <ComingSoonPage area="more" /> },
+          { path: "settings/devices", element: <DevicesPage /> },
         ],
       },
     ],
