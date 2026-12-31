@@ -1,6 +1,6 @@
 """Admin commands, run on the server itself (that access is what makes the resets safe).
 
-Usage: python -m app.cli create-user | reset-authenticator | reset-password
+Usage: python -m app.cli create-user | reset-authenticator | reset-password | seed-demo
 """
 
 import argparse
@@ -10,7 +10,7 @@ import sys
 import segno
 
 from app.db.session import _session_factory
-from app.services import auth_service
+from app.services import auth_service, demo_data
 
 
 def _ask_new_password() -> str | None:
@@ -79,10 +79,22 @@ def reset_password() -> int:
     return 0
 
 
+def seed_demo() -> int:
+    with _session_factory()() as db:
+        try:
+            count = demo_data.add_demo_clients(db)
+        except ValueError as e:
+            print(e)
+            return 1
+    print(f"Added {count} made-up clients (one of them archived).")
+    return 0
+
+
 COMMANDS = {
     "create-user": create_user,
     "reset-authenticator": reset_authenticator,
     "reset-password": reset_password,
+    "seed-demo": seed_demo,
 }
 
 

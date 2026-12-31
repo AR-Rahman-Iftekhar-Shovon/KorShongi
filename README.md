@@ -65,6 +65,8 @@ uv run python -m alembic upgrade head      # create / update tables
 uv run python -m app.cli create-user       # adviser account; scan the QR code with an authenticator app
 ```
 
+Optional: `uv run python -m app.cli seed-demo` adds made-up clients to an empty development database.
+
 Every day (Docker Desktop running):
 
 ```bash
