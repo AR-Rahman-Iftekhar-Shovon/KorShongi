@@ -1,0 +1,10 @@
+{
+  "name": "korshongi",
+  "private": true,
+  "packageManager": "pnpm@10.34.11",
+  "scripts": {
+    "dev:web": "pnpm --filter @korshongi/web dev",
+    "build:web": "pnpm --filter @korshongi/web build",
+    "lint:web": "pnpm --filter @korshongi/web typecheck"
+  }
+}

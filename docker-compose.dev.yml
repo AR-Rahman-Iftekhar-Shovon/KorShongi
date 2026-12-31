@@ -1,0 +1,24 @@
+# Local development services only. Ports bind to 127.0.0.1 so nothing is exposed to the network.
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: korshongi
+      POSTGRES_PASSWORD: korshongi_dev_only
+      POSTGRES_DB: korshongi
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U korshongi"]
+      interval: 5s
+      retries: 10
+
+  queue:
+    image: valkey/valkey:8-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+
+volumes:
+  pgdata:
