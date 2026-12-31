@@ -11,7 +11,7 @@ When a decision changes status, edit its line here and note the date. Do not del
 | C-01 | Backend is FastAPI (replaces the spec's Django recommendation). | 2026-12-31 |
 | C-02 | Phase-1 app is a responsive, mobile-first PWA for the adviser only (phone, tablet, desktop). No client-facing app. | 2026-12-31 |
 | C-03 | No native app now. A React Native/Expo app may follow; the API and business logic must be reusable by it. | 2026-12-31 |
-| C-04 | The requirements document stays unchanged; it is the business source of truth. | 2026-12-31 |
+| C-04 | `requirements-v1.md` is the business source of truth and its content stays unchanged (one approved deviation: FastAPI, C-01). | 2026-12-31 |
 | C-05 | Git operations (commit, push, merge, release) are done by the owner only. | 2026-12-31 |
 | C-06 | Built by the owner first for their own use, intended for a real adviser and possibly sold or shown in a portfolio later. v1 stays single-user, but adviser name, office name, branding and the agent's display name are settings, never hard-coded (e.g. the spec's "I have informed sir" reply is a template). | 2026-12-31 |
 | C-07 | Target devices: Android first, iPhone supported later. | 2026-12-31 |

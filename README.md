@@ -6,6 +6,8 @@
 
 <p align="center">A private assistant for a tax adviser in Bangladesh: every client's details, papers and messages in one place, and an agent that follows up with clients until the work is done.</p>
 
+Full product requirements: [docs/requirements-v1.md](docs/requirements-v1.md) (the backend is FastAPI instead of the Django suggested there).
+
 > **Status:** early development. The Today dashboard runs on demo data; database, login and real messaging are next.
 
 ## What it will do
