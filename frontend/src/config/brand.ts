@@ -3,6 +3,6 @@ export const brand = {
   productName: "Korshongi",
   productNameBn: "করসঙ্গী",
   // Synthetic demo adviser. Real value comes from settings once the API exists.
-  adviserName: { en: "Mahmud", bn: "মাহমুদ" },
+  adviserName: { en: "Shovon Sir", bn: "শোভন স্যার" },
   timeZone: "Asia/Dhaka",
 } as const;
