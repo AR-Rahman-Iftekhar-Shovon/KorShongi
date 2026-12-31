@@ -37,8 +37,13 @@ backups/
 .DS_Store
 Thumbs.db
 
-# Claude Code local-only settings
-.claude/settings.local.json
+# Local-only working files: AI assistant config, prompts, third-party reference images
+# and the original requirements draft. Kept on this machine, never pushed.
+CLAUDE.md
+.claude/
+Instructions.md
+design-references/
+Tax adviser follow-up agent version 1 requirements.md
 
 # Editor-extension runtime files (not project code)
 .github/modernize/
