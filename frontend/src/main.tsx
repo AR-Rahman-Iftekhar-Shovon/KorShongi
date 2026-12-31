@@ -11,6 +11,7 @@ import { LoginPage } from "./pages/login/LoginPage";
 import { DevicesPage } from "./pages/devices/DevicesPage";
 import { TodayPage } from "./pages/today/TodayPage";
 import { ClientsPage } from "./pages/clients/ClientsPage";
+import { ClientFormPage } from "./pages/client-form/ClientFormPage";
 import { ComingSoonPage } from "./pages/placeholder/ComingSoonPage";
 
 const router = createBrowserRouter([
@@ -23,6 +24,8 @@ const router = createBrowserRouter([
         children: [
           { index: true, element: <TodayPage /> },
           { path: "clients", element: <ClientsPage /> },
+          { path: "clients/new", element: <ClientFormPage /> },
+          { path: "clients/:id/edit", element: <ClientFormPage /> },
           { path: "followups", element: <ComingSoonPage area="followups" /> },
           { path: "calendar", element: <ComingSoonPage area="calendar" /> },
           { path: "inbox", element: <ComingSoonPage area="inbox" /> },

@@ -4,6 +4,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     public detail: string,
+    /** Form input the error is about, e.g. "contacts.1.phone". */
+    public field: string | null = null,
   ) {
     super(detail);
   }
@@ -25,9 +27,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     let detail = "unknown";
+    let field: string | null = null;
     try {
       const body = await res.json();
       if (typeof body?.detail === "string") detail = body.detail;
+      if (typeof body?.field === "string") field = body.field;
     } catch {
       /* not JSON (e.g. proxy error page) */
     }
@@ -35,7 +39,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       window.dispatchEvent(new Event(LOGGED_OUT_EVENT));
     }
     // A proxy with no backend behind it answers 502/504: treat it like no connection.
-    throw new ApiError(res.status, res.status >= 502 && detail === "unknown" ? "network" : detail);
+    throw new ApiError(res.status, res.status >= 502 && detail === "unknown" ? "network" : detail, field);
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
