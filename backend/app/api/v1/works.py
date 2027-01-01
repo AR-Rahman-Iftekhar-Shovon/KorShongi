@@ -44,6 +44,8 @@ class WorkOut(BaseModel):
     closed_at: datetime | None
     missing_count: int
     received_count: int
+    next_period: str | None  # None when the work does not repeat
+    next_period_started: bool
     items: list[ItemOut]
 
 
@@ -98,6 +100,8 @@ def _out(w: Work) -> WorkOut:
         closed_at=w.closed_at,
         missing_count=len(work_service.missing_items(w)),
         received_count=sum(i.status == "received" for i in w.items),
+        next_period=work_service.next_period(w),
+        next_period_started=work_service.next_period_started(w),
         items=[ItemOut.model_validate(i) for i in w.items],
     )
 
@@ -179,6 +183,11 @@ def close_work(body: CloseIn, work: ExistingWork, db: DbSession) -> WorkOut:
 @router.post("/works/{work_id}/cancel", response_model=WorkOut)
 def cancel_work(work: ExistingWork, db: DbSession) -> WorkOut:
     return _out(work_service.cancel_work(db, work))
+
+
+@router.post("/works/{work_id}/next", response_model=WorkOut, status_code=status.HTTP_201_CREATED)
+def start_next_work(work: ExistingWork, db: DbSession) -> WorkOut:
+    return _out(work_service.start_next_work(db, work))
 
 
 @router.post("/works/{work_id}/reopen", response_model=WorkOut)

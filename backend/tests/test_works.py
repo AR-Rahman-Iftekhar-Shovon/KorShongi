@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from app.main import create_app
 from app.models.audit_log import AuditLog
+from app.models.work import Work
 from app.models.work_type import WorkType
 from app.services import client_service, starter_lists, work_service, work_type_service
 from app.services.client_service import ClientData
@@ -248,6 +249,76 @@ def test_open_works_come_first_by_target_date(db, types, client):
     assert [w.id for w in work_service.list_works(db, client)] == [soon.id, late.id, no_date.id, done.id]
 
 
+@pytest.mark.parametrize(
+    ("repeats", "period", "following", "starts"),
+    [
+        ("monthly", "2026-11", "2026-12", date(2026, 12, 1)),
+        ("monthly", "2026-12", "2027-01", date(2027, 1, 1)),
+        ("quarterly", "2026-Q3", "2026-Q4", date(2026, 10, 1)),
+        ("quarterly", "2026-Q4", "2027-Q1", date(2027, 1, 1)),
+        ("yearly", "2026-27", "2027-28", date(2027, 7, 1)),
+        ("yearly", "2098-99", "2099-00", date(2099, 7, 1)),
+    ],
+)
+def test_next_period_and_when_it_begins(repeats, period, following, starts):
+    w = Work(repeats=repeats, period=period)
+    assert work_service.next_period(w) == following
+    assert work_service.next_period_started(w, starts)
+    assert not work_service.next_period_started(w, starts - timedelta(days=1))
+
+
+def test_work_done_once_has_no_next_period():
+    w = Work(repeats="once", period="")
+    assert work_service.next_period(w) is None and not work_service.next_period_started(w)
+
+
+@requires_db
+def test_next_work_asks_for_the_same_papers_again(db, types, client):
+    papers = [
+        ItemData(paper_id=types["vat_return"].papers[0].paper_id, note="all shops"),
+        ItemData(name_bn="নিজের কাগজ"),
+        ItemData(name_en="Not this client"),
+    ]
+    w = start(
+        db,
+        client,
+        types["vat_return"],
+        label="Mirpur",
+        target_date=date(2027, 1, 31),
+        notes="x",
+        items=papers,
+    )
+    work_service.set_item_status(db, w, w.items[0], "received")
+    work_service.set_item_status(db, w, w.items[2], "not_needed")
+    w = work_service.close_work(db, w, even_if_missing=True)
+
+    following = work_service.start_next_work(db, w)
+    assert (following.period, following.label, following.repeats) == ("2027-01", "Mirpur", "monthly")
+    assert following.target_date == date(2027, 2, 28)  # no 31 February
+    assert following.notes == ""
+    assert [(i.paper_id is not None, i.note, i.status) for i in following.items] == [
+        (True, "all shops", "missing"),
+        (False, "", "missing"),
+    ]
+    assert w.status == "closed" and w.items[0].status == "received"
+
+
+@requires_db
+def test_next_work_is_not_started_twice(db, types, client):
+    w = start(db, client, types["vat_return"])
+    following = work_service.start_next_work(db, w)
+    assert code(work_service.start_next_work, db, w) == "next_work_exists"
+    # Also once it is finished; but a cancelled one may be started again.
+    work_service.close_work(db, following, even_if_missing=True)
+    assert code(work_service.start_next_work, db, w) == "next_work_exists"
+    work_service.reopen_work(db, following)
+    work_service.cancel_work(db, following)
+    assert work_service.start_next_work(db, w).period == "2027-01"
+
+    once = start(db, client, types["vat_registration"])
+    assert code(work_service.start_next_work, db, once) == "does_not_repeat"
+
+
 @requires_db
 def test_api_from_kind_to_closed_work(api, types, client):
     kinds = {t["name_en"]: t for t in api.get("/api/v1/work-types").json()}
@@ -265,11 +336,22 @@ def test_api_from_kind_to_closed_work(api, types, client):
     for i in made.json()["items"]:
         r = api.put(f"{url}/items/{i['id']}/status", json={"status": "received"})
     assert r.json()["work"]["received_count"] == 2 and r.json()["also_needed_in"] == []
-    body = {"period": "2026-27", "submitted_on": "2027-01-20", "reference": "ACK-1"}
+    body = {
+        "period": "2026-27",
+        "target_date": "2027-01-31",
+        "submitted_on": "2027-01-20",
+        "reference": "ACK-1",
+    }
     assert api.put(url, json=body).json()["reference"] == "ACK-1"
     assert api.post(f"{url}/close", json={}).json()["status"] == "closed"
+    assert made.json()["next_period"] == "2027-28"
+    following = api.post(f"{url}/next")
+    assert following.status_code == 201 and following.json()["period"] == "2027-28"
+    assert following.json()["target_date"] == "2028-01-31" and following.json()["missing_count"] == 2
+    assert api.post(f"{url}/next").json() == {"detail": "next_work_exists", "field": "period"}
+    assert api.post(f"/api/v1/works/{following.json()['id']}/cancel").status_code == 200
     assert api.post(f"{url}/reopen").json()["status"] == "open"
-    assert len(api.get(f"/api/v1/clients/{client.id}/works").json()) == 1
+    assert len(api.get(f"/api/v1/clients/{client.id}/works").json()) == 2
 
     early = api.post(f"{url}/items/999/status", json={"status": "verified"})
     assert early.status_code == 405

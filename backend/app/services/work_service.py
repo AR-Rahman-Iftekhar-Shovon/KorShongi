@@ -1,8 +1,9 @@
 """Works: what the adviser is doing for a client, and which papers are still missing (C-18)."""
 
+import calendar
 import re
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -18,6 +19,9 @@ from app.services import audit_service
 from app.services.audit_service import Who
 from app.services.errors import InvalidData
 from app.services.work_type_service import Repeats
+
+# Bangladesh has no daylight saving, so a fixed offset is enough.
+DHAKA = timezone(timedelta(hours=6))
 
 ItemStatus = Literal["missing", "received", "not_needed"]
 
@@ -66,6 +70,81 @@ def _check_period(repeats: str, period: str) -> None:
         valid = m is not None and (int(m[1]) + 1) % 100 == int(m[2])
     if not valid:
         raise InvalidData("invalid_period", "period")
+
+
+_MONTHS_IN = {"monthly": 1, "quarterly": 3, "yearly": 12}
+
+
+def _period_start(repeats: str, period: str) -> date:
+    """First day of a period. Years run from July to June."""
+    year = int(period[:4])
+    if repeats == "monthly":
+        return date(year, int(period[5:]), 1)
+    if repeats == "quarterly":
+        return date(year, int(period[6:]) * 3 - 2, 1)
+    return date(year, 7, 1)
+
+
+def _add_months(day: date, months: int) -> date:
+    """Same day some months later, or the last day of that month: 31 January becomes 28 February."""
+    index = day.year * 12 + day.month - 1 + months
+    year, month = index // 12, index % 12 + 1
+    return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def next_period(work: Work) -> str | None:
+    """The period after this work's, or None for work that does not repeat."""
+    if work.repeats == "once":
+        return None
+    start = _add_months(_period_start(work.repeats, work.period), _MONTHS_IN[work.repeats])
+    if work.repeats == "monthly":
+        return f"{start:%Y-%m}"
+    if work.repeats == "quarterly":
+        return f"{start.year}-Q{(start.month + 2) // 3}"
+    return f"{start.year}-{(start.year + 1) % 100:02d}"
+
+
+def next_period_started(work: Work, today: date | None = None) -> bool:
+    """Whether the next period has begun in Dhaka. Before that its papers do not exist yet."""
+    period = next_period(work)
+    today = today or datetime.now(DHAKA).date()
+    return period is not None and _period_start(work.repeats, period) <= today
+
+
+def start_next_work(db: Session, work: Work, who: Who = "adviser") -> Work:
+    """The same work for the next period, asking for the same papers again.
+
+    Papers marked "not needed" are left out, and the adviser's own target date moves on by one period.
+    Notes and proof of submission belong to the finished work and are not copied.
+    """
+    period = next_period(work)
+    if period is None:
+        raise InvalidData("does_not_repeat", "repeats")
+    already = db.scalar(
+        select(Work.id).where(
+            Work.client_id == work.client_id,
+            Work.work_type_id == work.work_type_id,
+            Work.label == work.label,
+            Work.period == period,
+            Work.status != "cancelled",
+        )
+    )
+    if already is not None:
+        raise InvalidData("next_work_exists", "period")
+    client = db.get_one(Client, work.client_id)
+    months = _MONTHS_IN[work.repeats]
+    data = WorkData(
+        repeats=work.repeats,
+        period=period,
+        label=work.label,
+        target_date=_add_months(work.target_date, months) if work.target_date else None,
+        items=[
+            ItemData(paper_id=i.paper_id, name_bn=i.name_bn, name_en=i.name_en, note=i.note)
+            for i in work.items
+            if i.status != "not_needed"
+        ],
+    )
+    return create_work(db, client, work.work_type, data, who)
 
 
 def _refuse_twin(db: Session, work: Work, work_type_id: int, period: str, label: str) -> None:

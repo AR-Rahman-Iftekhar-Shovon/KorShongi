@@ -1,10 +1,15 @@
-"""Tests use a separate database (korshongi_test) so development data is never touched."""
+"""Tests use a separate database (korshongi_test) so development data is never touched.
+
+To run parts of the suite side by side, give each its own: KORSHONGI_TEST_DB=korshongi_test_b
+"""
 
 import os
 
 from app.core.config import DEV_DATABASE_URL
 
-TEST_DATABASE_URL = DEV_DATABASE_URL.rsplit("/", 1)[0] + "/korshongi_test"
+TEST_DATABASE = os.environ.get("KORSHONGI_TEST_DB", "korshongi_test")
+assert TEST_DATABASE.startswith("korshongi_test") and TEST_DATABASE.isidentifier()
+TEST_DATABASE_URL = DEV_DATABASE_URL.rsplit("/", 1)[0] + "/" + TEST_DATABASE
 os.environ["KORSHONGI_ENV"] = "test"
 os.environ["KORSHONGI_DATABASE_URL"] = TEST_DATABASE_URL
 
@@ -24,8 +29,10 @@ def _ensure_test_database() -> bool:
     admin = create_engine(DEV_DATABASE_URL.rsplit("/", 1)[0] + "/postgres", isolation_level="AUTOCOMMIT")
     try:
         with admin.connect() as conn:
-            if not conn.scalar(text("SELECT 1 FROM pg_database WHERE datname = 'korshongi_test'")):
-                conn.execute(text("CREATE DATABASE korshongi_test"))
+            if not conn.scalar(
+                text("SELECT 1 FROM pg_database WHERE datname = :name"), {"name": TEST_DATABASE}
+            ):
+                conn.execute(text(f"CREATE DATABASE {TEST_DATABASE}"))
         return True
     except Exception:
         return False
