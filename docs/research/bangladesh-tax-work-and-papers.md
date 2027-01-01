@@ -97,6 +97,20 @@ Valid for one fiscal year, July to June (Weak).
 
 **No source with a paper list was found.** Suggested only: last year's receipt or bill, holding number, and ownership deed for a new holding or name change.
 
+## 8. Import and export (customs)
+
+Bill of lading or airway bill, commercial invoice, packing list, import or export registration, bill of entry. From the owner's notes; not confirmed in an official source (**Weak**).
+
+## Checked against the owner's notes
+
+The owner's own list (December 2026) agrees on most papers and added customs. Three points in it look out of date or incomplete, so the app does not use them:
+
+- **VAT forms "Mushak-6, 7, 19".** Mushak-19 was the return under the 1991 VAT Act, which the 2012 Act replaced in July 2019 ([Financial Express](https://thefinancialexpress.com.bd/print/facilitation-of-business-through-tax-measures-under-the-vat-and-sd-law-1562340037)). [NBR's current list](https://nbr.gov.bd/form/vat/vat-2012/eng) uses numbers such as 6.1, 6.2, 6.3 and 9.1.
+- **"Customs Act 1969".** Replaced by the [Customs Act 2023](https://bdlaws.minlaw.gov.bd/act-1476.html), reported in force since June 2024.
+- **Excise duty described only as tobacco and alcohol.** News reports show it is also charged on [bank balances](https://unb.com.bd/category/Bangladesh/tin-made-mandatory-for-opening-bank-accounts-excise-duty-ceiling-raised-to-tk-4-lakh/187995) and [air tickets](https://thefinancialexpress.com.bd/national/govt-decides-to-exempt-excise-duty-on-2026-hajj-air-tickets). No starter list is made for it.
+
+Could not be confirmed: income tax form names "IT-101", "Form-37/103/107". NBR's index lists IT-11GA for individuals.
+
 ## What this means for the product
 
 - "Work" (কাজ) sits between a client and its papers: kind of work, period, and its own list of papers.
