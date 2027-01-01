@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { EnvelopeSimple, Phone } from "@phosphor-icons/react";
-import { isMessaged, type Client } from "../../api/clients";
+import type { Client } from "../../api/clients";
 import { SecretNumber } from "./SecretNumber";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -27,6 +27,7 @@ export function ClientDetails({ client }: { client: Client }) {
             <li key={c.id}>
               {c.name && <span className="text-sm font-semibold text-ink">{c.name}</span>}
               {c.role && <span className={`text-xs text-subtle ${c.name ? "ml-2" : ""}`}>{c.role}</span>}
+              {c.is_main && contacts.length > 1 && <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[11.5px] font-semibold text-brand">{t("client.getsMessages")}</span>}
               {c.phone && (
                 <div>
                   <a href={`tel:${c.phone}`} className={`num ${link}`}>
@@ -65,8 +66,9 @@ export function ClientDetails({ client }: { client: Client }) {
         )}
         <Row label={t("clientForm.channel")}>
           {t(`channel.${client.preferred_channel}`)}
-          {isMessaged(client.preferred_channel) && !client.message_permission && <span className="block text-xs text-subtle">{t("clients.noPermission")}</span>}
+          {!client.message_permission && <span className="block text-xs text-subtle">{t("clients.noPermission")}</span>}
         </Row>
+        <Row label={t("clientForm.papersBy")}>{t(`clientForm.papers.${client.papers_by}`)}</Row>
       </dl>
       {client.private_notes && (
         <div className="py-4">

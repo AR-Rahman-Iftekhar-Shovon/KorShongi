@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Archive, ArrowCounterClockwise, WarningCircle } from "@phosphor-icons/react";
+import { Archive, ArrowCounterClockwise, Buildings, ChatText, DeviceMobile, EnvelopeSimple, WarningCircle, WhatsappLogo } from "@phosphor-icons/react";
 import { ApiError } from "../../api/client";
-import { clientTypes, contactWays, isMessaged, saveClient, sendingModes, setClientArchived, type Client, type ClientInput, type SendingMode } from "../../api/clients";
+import { clientTypes, contactWays, saveClient, sendingModes, setClientArchived, type Client, type ClientInput, type SendingMode } from "../../api/clients";
 import { ChoiceChips } from "../../components/form/ChoiceChips";
 import { Field } from "../../components/form/Field";
+import { OptionTiles } from "../../components/form/OptionTiles";
 import { useLang } from "../../i18n/useLang";
 import { fmtNumber } from "../../utils/format";
 import { ContactFields, newContact, type ContactDraft } from "./ContactFields";
+import { ReceiverLine } from "./ReceiverLine";
 
 type Draft = Omit<ClientInput, "contacts"> & { contacts: ContactDraft[] };
+
+const wayIcon = { whatsapp: WhatsappLogo, sms: ChatText, email: EnvelopeSimple };
 
 const KNOWN_ERRORS = [
   "name_required",
@@ -19,6 +23,8 @@ const KNOWN_ERRORS = [
   "invalid_phone",
   "invalid_email",
   "contact_needs_name",
+  "receiver_needs_phone",
+  "receiver_needs_email",
   "network",
 ] as const;
 
@@ -32,6 +38,7 @@ function draftFrom(client: Client | null): Draft {
     bin: client?.bin ?? "",
     language: client?.language ?? "bn",
     preferred_channel: client?.preferred_channel ?? "whatsapp",
+    papers_by: client?.papers_by ?? "online",
     private_notes: client?.private_notes ?? "",
     sending_mode: client?.sending_mode ?? null,
     message_permission: client?.message_permission ?? false,
@@ -61,7 +68,6 @@ export function ClientForm({ client }: { client: Client | null }) {
   const form = useRef<HTMLFormElement>(null);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
-  const messaged = isMessaged(draft.preferred_channel);
   const errorText = error && t(`clientForm.errors.${(KNOWN_ERRORS as readonly string[]).includes(error.code) ? error.code : "unknown"}`);
   const errorFor = (field: string) => (error?.field === field ? errorText : null);
 
@@ -81,12 +87,12 @@ export function ClientForm({ client }: { client: Client | null }) {
     if (busy) return;
     // A contact row left completely empty is not a contact, so it is not sent.
     const sent = draft.contacts.filter((c) => c.id !== null || c.name.trim() || c.role.trim() || c.phone.trim() || c.email.trim());
-    const contacts = sent.map(({ key: _key, ...c }) => c);
+    const contacts = sent.map(({ key: _key, relative: _relative, ...c }) => c);
     if (contacts.length > 0 && !contacts.some((c) => c.is_main)) contacts[0].is_main = true;
     setBusy(true);
     setError(null);
     try {
-      const saved = await saveClient(client?.id ?? null, { ...draft, message_permission: messaged && draft.message_permission, contacts });
+      const saved = await saveClient(client?.id ?? null, { ...draft, contacts });
       if (saved.shared_details.length > 0) setShared(saved);
       else navigate(`/clients/${saved.id}`);
     } catch (err) {
@@ -174,28 +180,34 @@ export function ClientForm({ client }: { client: Client | null }) {
 
       <Section title={t("clientForm.messages")}>
         <div className="grid gap-5">
-          <ChoiceChips
+          <OptionTiles
             label={t("clientForm.channel")}
-            options={contactWays.map((v) => ({ value: v, label: t(`channel.${v}`) }))}
+            options={contactWays.map((v) => ({ value: v, label: t(`channel.${v}`), icon: wayIcon[v] }))}
             value={draft.preferred_channel}
             onChange={(v) => set("preferred_channel", v)}
           />
-          {messaged ? (
-            <label className="flex cursor-pointer items-start gap-3">
-              <input
-                type="checkbox"
-                className="mt-0.5 size-5 shrink-0 accent-brand"
-                checked={draft.message_permission}
-                onChange={(e) => set("message_permission", e.target.checked)}
-              />
-              <span>
-                <span className="block text-sm font-semibold text-ink">{t("clientForm.permission")}</span>
-                <span className="block text-[12.5px] text-subtle">{t("clientForm.permissionHelp")}</span>
-              </span>
-            </label>
-          ) : (
-            <p className="rounded-md bg-soft px-3.5 py-3 text-[13px] text-body">{t("clientForm.offlineHelp")}</p>
-          )}
+          <ReceiverLine contacts={draft.contacts} channel={draft.preferred_channel} clientName={draft.name} />
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-brand"
+              checked={draft.message_permission}
+              onChange={(e) => set("message_permission", e.target.checked)}
+            />
+            <span>
+              <span className="block text-sm font-semibold text-ink">{t("clientForm.permission")}</span>
+              <span className="block text-[12.5px] text-subtle">{t("clientForm.permissionHelp")}</span>
+            </span>
+          </label>
+          <OptionTiles
+            label={t("clientForm.papersBy")}
+            options={[
+              { value: "online", label: t("clientForm.papers.online"), hint: t("clientForm.papers.onlineHint"), icon: DeviceMobile },
+              { value: "office", label: t("clientForm.papers.office"), hint: t("clientForm.papers.officeHint"), icon: Buildings },
+            ]}
+            value={draft.papers_by}
+            onChange={(v) => set("papers_by", v)}
+          />
           <ChoiceChips
             label={t("clientForm.language")}
             options={[
@@ -205,17 +217,15 @@ export function ClientForm({ client }: { client: Client | null }) {
             value={draft.language}
             onChange={(v) => set("language", v)}
           />
-          {messaged && (
-            <ChoiceChips
-              label={t("clientForm.sendingMode")}
-              options={[
-                { value: "default", label: t("clientForm.modes.default") },
-                ...sendingModes.map((v) => ({ value: v, label: t(`clientForm.modes.${v}`) })),
-              ]}
-              value={draft.sending_mode ?? "default"}
-              onChange={(v) => set("sending_mode", v === "default" ? null : (v as SendingMode))}
-            />
-          )}
+          <ChoiceChips
+            label={t("clientForm.sendingMode")}
+            options={[
+              { value: "default", label: t("clientForm.modes.default") },
+              ...sendingModes.map((v) => ({ value: v, label: t(`clientForm.modes.${v}`) })),
+            ]}
+            value={draft.sending_mode ?? "default"}
+            onChange={(v) => set("sending_mode", v === "default" ? null : (v as SendingMode))}
+          />
         </div>
       </Section>
 

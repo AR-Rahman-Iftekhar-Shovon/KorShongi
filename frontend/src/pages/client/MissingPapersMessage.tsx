@@ -8,7 +8,7 @@ import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { copyFrom } from "../../utils/clipboard";
 
 /** Two ways to ask for what is missing: a printed sheet for clients who visit, or a message. One tap copies a message listing everything missing, for the adviser to paste into WhatsApp. The app sends nothing. */
-export function MissingPapersMessage({ clientId, askPermission }: { clientId: number; askPermission: boolean }) {
+export function MissingPapersMessage({ clientId, askPermission, printFirst }: { clientId: number; askPermission: boolean; printFirst: boolean }) {
   const { t } = useTranslation();
   const [text, setText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -47,30 +47,24 @@ export function MissingPapersMessage({ clientId, askPermission }: { clientId: nu
     }
   }
 
-  const printLink = (
-    <Link
-      to={`/clients/${clientId}/paper-list`}
-      className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[13px] font-semibold text-body hover:text-ink"
-    >
-      <Printer size={16} />
-      {t("paperList.open")}
-    </Link>
-  );
+  const tile = "flex min-h-14 w-full items-center gap-2.5 rounded-md border border-line bg-card p-3 text-left text-[13px] font-semibold leading-snug text-ink shadow-[var(--shadow-card)] transition-colors hover:border-brand/40 disabled:opacity-60";
 
   if (text === null) {
     return (
       <div className="mb-3 space-y-2">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={open}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[13px] font-semibold text-body hover:text-ink disabled:opacity-60"
-          >
-            <Copy size={16} />
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" disabled={busy} onClick={open} className={tile}>
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm bg-brand-50 text-brand">
+              <Copy size={17} weight="fill" />
+            </span>
             {t("missingMessage.open")}
           </button>
-          {printLink}
+          <Link to={`/clients/${clientId}/paper-list`} className={`${tile} ${printFirst ? "order-first" : ""}`}>
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-sm bg-ok-50 text-ok">
+              <Printer size={17} weight="fill" />
+            </span>
+            {t("paperList.open")}
+          </Link>
         </div>
         {failed === "load" && <ErrorNotice action={{ label: t("clients.retry"), onClick: open }}>{t("missingMessage.loadError")}</ErrorNotice>}
       </div>

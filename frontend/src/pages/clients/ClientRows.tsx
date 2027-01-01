@@ -1,15 +1,11 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { isMessaged, type ClientListItem } from "../../api/clients";
+import type { ClientListItem } from "../../api/clients";
 import { Avatar } from "../../components/ui/Avatar";
 
-function NoPermission() {
-  const { t } = useTranslation();
-  return (
-    <span className="inline-flex rounded-full bg-soft px-2 py-0.5 text-[11.5px] font-semibold text-subtle">
-      {t("clients.noPermission")}
-    </span>
-  );
+function Pill({ children }: { children: ReactNode }) {
+  return <span className="inline-flex rounded-full bg-soft px-2 py-0.5 text-[11.5px] font-semibold text-subtle">{children}</span>;
 }
 
 const contactLine = (c: ClientListItem) => c.main_contact?.phone ?? c.main_contact?.email ?? null;
@@ -48,11 +44,12 @@ export function ClientRows({ clients }: { clients: ClientListItem[] }) {
                 <span className="num block truncate text-xs text-subtle">{contactLine(c)}</span>
               </td>
               <td className="py-3">
-                {c.message_permission || !isMessaged(c.preferred_channel) ? (
+                {c.message_permission ? (
                   <span className="text-[13px] text-body">{t(`channel.${c.preferred_channel}`)}</span>
                 ) : (
-                  <NoPermission />
+                  <Pill>{t("clients.noPermission")}</Pill>
                 )}
+                {c.papers_by === "office" && <span className="block text-xs text-subtle">{t("clients.bringsPapers")}</span>}
               </td>
             </tr>
           ))}
@@ -69,9 +66,10 @@ export function ClientRows({ clients }: { clients: ClientListItem[] }) {
               </Link>
               <div className="truncate text-xs text-subtle">{c.business_name || t(`clients.types.${c.type}`)}</div>
               <div className="num mt-1 truncate text-[13px] text-body">{contactLine(c) ?? t("clients.noContact")}</div>
-              {!c.message_permission && isMessaged(c.preferred_channel) && (
-                <div className="mt-1.5">
-                  <NoPermission />
+              {(!c.message_permission || c.papers_by === "office") && (
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {c.papers_by === "office" && <Pill>{t("clients.bringsPapers")}</Pill>}
+                  {!c.message_permission && <Pill>{t("clients.noPermission")}</Pill>}
                 </div>
               )}
             </div>

@@ -1,14 +1,15 @@
 import { useTranslation } from "react-i18next";
-import { Plus, Trash } from "@phosphor-icons/react";
+import { Plus, Trash, UsersThree } from "@phosphor-icons/react";
 import type { ContactInput } from "../../api/clients";
 import { Field } from "../../components/form/Field";
 
 /** `key` keeps each row's inputs in place when another row is removed. */
-export type ContactDraft = ContactInput & { key: number };
+export type ContactDraft = ContactInput & { key: number; /** Added with the relative button. */ relative: boolean };
 
 let nextKey = 0;
-export const newContact = (is_main: boolean): ContactDraft => ({
+export const newContact = (is_main: boolean, relative = false): ContactDraft => ({
   key: nextKey++,
+  relative,
   id: null,
   name: "",
   role: "",
@@ -40,7 +41,7 @@ export function ContactFields({
     <>
       <ul className="space-y-3">
         {contacts.map((c, i) => (
-          <li key={c.key} className="rounded-md border border-line p-3.5">
+          <li key={c.key} className={`rounded-md border p-3.5 ${c.is_main && contacts.length > 1 ? "border-brand/40" : "border-line"}`}>
             <div className="mb-3 flex items-center justify-between gap-3">
               <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-semibold text-body">
                 <input type="radio" name="main-contact" className="size-4 accent-brand" checked={c.is_main} onChange={() => makeMain(c.key)} />
@@ -57,7 +58,7 @@ export function ContactFields({
             </div>
             <div className="grid gap-3.5 sm:grid-cols-2">
               <Field label={t("clientForm.contactName")} error={errorFor(`contacts.${i}.name`)}>
-                {(p) => <input {...p} className={`${p.className} h-11`} maxLength={200} value={c.name} onChange={(e) => patch(c.key, { name: e.target.value })} />}
+                {(p) => <input {...p} autoFocus={c.relative} className={`${p.className} h-11`} maxLength={200} value={c.name} onChange={(e) => patch(c.key, { name: e.target.value })} />}
               </Field>
               <Field label={t("clientForm.role")}>
                 {(p) => (
@@ -65,7 +66,7 @@ export function ContactFields({
                     {...p}
                     className={`${p.className} h-11`}
                     maxLength={100}
-                    placeholder={t("clientForm.roleExample")}
+                    placeholder={t(c.relative ? "clientForm.relativeExample" : "clientForm.roleExample")}
                     value={c.role}
                     onChange={(e) => patch(c.key, { role: e.target.value })}
                   />
@@ -101,14 +102,25 @@ export function ContactFields({
         ))}
       </ul>
       {contacts.length < 20 && (
-        <button
-          type="button"
-          onClick={() => onChange([...contacts, newContact(contacts.length === 0)])}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-semibold text-body hover:text-ink"
-        >
-          <Plus size={15} weight="bold" />
-          {t("clientForm.addContact")}
-        </button>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onChange([...contacts.map((c) => ({ ...c, is_main: false })), newContact(true, true)])}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-semibold text-body hover:text-ink"
+          >
+            <UsersThree size={17} />
+            {t("clientForm.addRelative")}
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange([...contacts, newContact(contacts.length === 0)])}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line px-3.5 py-2 text-[13px] font-semibold text-body hover:text-ink"
+          >
+            <Plus size={15} weight="bold" />
+            {t("clientForm.addContact")}
+          </button>
+          <p className="w-full text-[12.5px] text-subtle">{t("clientForm.relativeHelp")}</p>
+        </div>
       )}
     </>
   );

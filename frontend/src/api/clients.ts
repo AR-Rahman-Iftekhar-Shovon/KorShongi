@@ -3,10 +3,11 @@ import { api } from "./client";
 export const clientTypes = ["individual", "proprietorship", "partnership", "company", "other"] as const;
 export type ClientType = (typeof clientTypes)[number];
 
-/** How the adviser reaches the client. The app only ever messages the first two. */
-export const contactWays = ["whatsapp", "email", "phone", "visit"] as const;
+/** How reminders go out. */
+export const contactWays = ["whatsapp", "sms", "email"] as const;
 export type ContactWay = (typeof contactWays)[number];
-export const isMessaged = (way: ContactWay) => way === "whatsapp" || way === "email";
+/** How the client hands papers over: sends them, or brings them to the office. */
+export type PapersBy = "online" | "office";
 
 export type Contact = {
   id: number;
@@ -23,6 +24,7 @@ export type ClientListItem = {
   business_name: string;
   type: ClientType;
   preferred_channel: ContactWay;
+  papers_by: PapersBy;
   message_permission: boolean;
   archived: boolean;
   main_contact: Contact | null;
@@ -41,6 +43,7 @@ export type Client = {
   bin: string | null;
   language: "bn" | "en";
   preferred_channel: ContactWay;
+  papers_by: PapersBy;
   private_notes: string;
   sending_mode: SendingMode | null;
   message_permission: boolean;
@@ -55,7 +58,7 @@ export type Client = {
 export type ContactInput = { id: number | null; name: string; role: string; phone: string; email: string; is_main: boolean };
 export type ClientInput = Pick<
   Client,
-  "name" | "business_name" | "type" | "address" | "language" | "preferred_channel" | "private_notes" | "sending_mode" | "message_permission"
+  "name" | "business_name" | "type" | "address" | "language" | "preferred_channel" | "papers_by" | "private_notes" | "sending_mode" | "message_permission"
 > & { tin: string; bin: string; contacts: ContactInput[] };
 
 export const getClient = (id: number) => api<Client>(`/clients/${id}`);
