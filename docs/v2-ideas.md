@@ -9,8 +9,8 @@ Not in the original requirements. Listed in the order they will be built.
 | ID | Feature | Why it matters in practice | When |
 |----|---------|----------------------------|------|
 | S-09 | **Copy the missing papers as a message.** In the client's language, to paste into WhatsApp by hand. | Useful before WhatsApp is connected, and when it is down. | Done |
-| S-01 | **Next period in one tap.** Finish December VAT, get January VAT with the same papers. | The same work returns every month or year. | Next |
-| S-02 | **Start one kind of work for many clients.** | In tax season every client needs income tax work at once. | After S-01 |
+| S-01 | **Next period in one tap.** Finish December VAT, get January VAT with the same papers. | The same work returns every month or year. | Done |
+| S-02 | **Start one kind of work for many clients.** | In tax season every client needs income tax work at once. | Next |
 | S-04 | **Original papers register.** Which originals the office holds, and when they were returned. | Lost deeds and licences cause disputes. | After S-02 |
 | S-03 | **Fees.** Agreed fee per work, what was paid, what is due. | Advisers live on these fees and lose track of dues. Separate from tax amounts. | After S-04 |
 | S-08 | **Import clients from Excel.** Check the rows on screen, then add them together. | An adviser already has a client list; typing it all in again is a barrier to starting. | After S-03 |
