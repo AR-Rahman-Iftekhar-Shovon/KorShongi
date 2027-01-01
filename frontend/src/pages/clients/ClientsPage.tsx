@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Plus, UsersThree, WarningCircle } from "@phosphor-icons/react";
+import { ListPlus, Plus, UsersThree, WarningCircle } from "@phosphor-icons/react";
 import { clientTypes, type ClientType } from "../../api/clients";
 import { useLang } from "../../i18n/useLang";
 import { fmtNumber } from "../../utils/format";
@@ -43,11 +43,15 @@ export function ClientsPage() {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2.5 text-[22px] font-bold tracking-tight text-ink">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+        <h1 className="mr-auto flex items-center gap-2.5 text-[22px] font-bold tracking-tight text-ink">
           {t("clients.title")}
           <span className="num rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-semibold text-brand">{fmtNumber(total, lng)}</span>
         </h1>
+        <Link to="/clients/start-work" className="order-last inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-card px-4 text-[13px] font-semibold text-body hover:text-ink sm:order-none">
+          <ListPlus size={17} />
+          {t("startMany.open")}
+        </Link>
         <Link to="/clients/new" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white hover:bg-brand-600">
           <Plus size={16} weight="bold" />
           {t("clients.add")}

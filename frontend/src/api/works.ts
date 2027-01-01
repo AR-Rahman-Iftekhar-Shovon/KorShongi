@@ -1,4 +1,5 @@
 import { api } from "./client";
+import type { ClientType } from "./clients";
 
 export const repeatsOptions = ["once", "monthly", "quarterly", "yearly"] as const;
 export type Repeats = (typeof repeatsOptions)[number];
@@ -54,6 +55,19 @@ export type WorkInput = Pick<Work, "repeats" | "period" | "label" | "target_date
   items: WorkItemInput[];
 };
 
+/** What starting a work for many would do for one client. */
+export type ClientPlan = {
+  client_id: number;
+  name: string;
+  business_name: string;
+  type: ClientType;
+  /** One work for each; "" is a work without its own name. Empty when the client has them all already. */
+  labels: string[];
+  had_before: boolean;
+  other_repeats: Repeats | null;
+};
+export type StartedMany = { works: number; clients: number; skipped: number };
+
 const send = <T>(path: string, method: "POST" | "PUT", body: unknown = {}) => api<T>(path, { method, body: JSON.stringify(body) });
 
 export const listWorkTypes = (archived = false) => api<WorkType[]>(`/work-types${archived ? "?archived=true" : ""}`);
@@ -75,3 +89,7 @@ export const closeWork = (id: number, evenIfMissing: boolean) => send<Work>(`/wo
 export const cancelWork = (id: number) => send<Work>(`/works/${id}/cancel`, "POST");
 export const startNextWork = (id: number) => send<Work>(`/works/${id}/next`, "POST");
 export const reopenWork = (id: number) => send<Work>(`/works/${id}/reopen`, "POST");
+export const planStartMany = (workTypeId: number, repeats: Repeats, period: string) =>
+  api<ClientPlan[]>(`/work-types/${workTypeId}/start-many?${new URLSearchParams({ repeats, period })}`);
+export const startMany = (workTypeId: number, data: { repeats: Repeats; period: string; target_date: string | null; client_ids: number[] }) =>
+  send<StartedMany>(`/work-types/${workTypeId}/start-many`, "POST", data);

@@ -6,10 +6,11 @@ import type { Client } from "../../api/clients";
 import { createWork, repeatsOptions, updateWork, type Repeats, type Work, type WorkInput, type WorkType } from "../../api/works";
 import { ChoiceChips } from "../../components/form/ChoiceChips";
 import { Field } from "../../components/form/Field";
+import { PeriodField } from "../../components/form/PeriodField";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { useLang } from "../../i18n/useLang";
 import { fmtNumber, pickName } from "../../utils/format";
-import { fmtPeriod, periodChoices } from "../../utils/period";
+import { periodChoices } from "../../utils/period";
 import { PaperChecklist, papersFor, type PaperDraft } from "./PaperChecklist";
 
 const KNOWN_ERRORS: readonly string[] = ["same_work_exists", "invalid_period", "client_archived", "work_type_archived", "work_not_open", "network"];
@@ -80,8 +81,6 @@ export function WorkForm({ client, work, types }: { client: Client; work: Work |
     }
   }
 
-  const { options } = periodChoices(draft.repeats);
-  const periods = draft.period && !options.includes(draft.period) ? [...options, draft.period] : options;
   const pickedCount = papers.filter((p) => p.picked).length;
 
   return (
@@ -122,19 +121,7 @@ export function WorkForm({ client, work, types }: { client: Client; work: Work |
                   onChange={setRepeats}
                 />
               </div>
-              {draft.repeats !== "once" && (
-                <Field label={t(`workForm.period.${draft.repeats}`)} error={errorFor("period")}>
-                  {(p) => (
-                    <select {...p} className={`${p.className} h-11`} value={draft.period} onChange={(e) => set("period", e.target.value)}>
-                      {periods.map((v) => (
-                        <option key={v} value={v}>
-                          {fmtPeriod(v, lng)}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                </Field>
-              )}
+              <PeriodField repeats={draft.repeats} value={draft.period} onChange={(v) => set("period", v)} error={errorFor("period")} />
               <Field label={t("workForm.target")} hint={t("workForm.targetHint")} error={errorFor("target_date")}>
                 {(p) => <input {...p} type="date" className={`${p.className} h-11`} value={draft.target_date ?? ""} onChange={(e) => set("target_date", e.target.value || null)} />}
               </Field>
