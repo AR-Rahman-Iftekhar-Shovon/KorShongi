@@ -3,6 +3,7 @@
 from app.db.base import Base
 from app.models.audit_log import AuditLog
 from app.models.client import Client
+from app.models.client_group import ClientGroup
 from app.models.contact import Contact
 from app.models.login_session import LoginSession
 from app.models.original_paper import OriginalPaper
@@ -17,6 +18,7 @@ __all__ = [
     "AuditLog",
     "Base",
     "Client",
+    "ClientGroup",
     "Contact",
     "LoginSession",
     "OriginalPaper",

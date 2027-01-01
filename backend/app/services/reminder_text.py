@@ -4,13 +4,13 @@ Says only what is missing. No legal dates, no tax advice, and never the adviser'
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
 from app.models.client import Client
 from app.models.work import Work
-from app.services import work_service
+from app.services import link_service, work_service
 
 _MONTHS = {
     "bn": "জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর".split(),
@@ -45,6 +45,7 @@ _WORDS = {
 class MissingPapersMessage:
     text: str  # empty when nothing is missing
     missing_count: int
+    also_for: list[str] = field(default_factory=list)  # linked clients whose papers are in it too
 
 
 def period_text(repeats: str, period: str, language: str) -> str:
@@ -73,23 +74,37 @@ def _work_lines(work: Work, language: str) -> list[str]:
     return lines
 
 
-def missing_papers_message(db: Session, client: Client) -> MissingPapersMessage:
-    """One message for everything missing in all open works, in the client's language."""
-    works = [
+def _asked_for(db: Session, client: Client) -> list[Work]:
+    return [
         w for w in work_service.list_works(db, client) if w.status == "open" and work_service.missing_items(w)
     ]
-    count = sum(len(work_service.missing_items(w)) for w in works)
-    if count == 0:
+
+
+def missing_papers_message(db: Session, client: Client) -> MissingPapersMessage:
+    """One message for everything missing in all open works, in the client's language.
+
+    Papers of linked clients come along when the same person gets their messages, so they are asked once.
+    """
+    works = _asked_for(db, client)
+    if not works:
         return MissingPapersMessage("", 0)
+    linked = [(c, w) for c in link_service.asked_together(db, client) if (w := _asked_for(db, c))]
+    everyone = [(client, works), *linked]
+    count = sum(len(work_service.missing_items(w)) for _, theirs in everyone for w in theirs)
     words = _WORDS[client.language]
     main = next((c for c in client.contacts if c.is_main), None)
     name = (main.name if main else "") or client.name
     # A relative or an employee may look after several people's papers, so say whose these are.
-    asked = ("one" if count == 1 else "many") + ("" if name == client.name else "_of")
+    asked = ("one" if count == 1 else "many") + ("" if linked or name == client.name else "_of")
     blocks = [
         words["hello"].format(name=name),
         f"{words[asked].format(client=client.name)} {words[client.papers_by]}",
-        *("\n".join(_work_lines(w, client.language)) for w in works),
+        *(
+            # With several clients in one message, every work says whose it is.
+            (f"{c.name}: " if linked else "") + "\n".join(_work_lines(w, client.language))
+            for c, theirs in everyone
+            for w in theirs
+        ),
         words["thanks"],
     ]
-    return MissingPapersMessage("\n\n".join(blocks), count)
+    return MissingPapersMessage("\n\n".join(blocks), count, [c.name for c, _ in linked])

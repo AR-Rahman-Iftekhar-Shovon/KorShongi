@@ -73,6 +73,8 @@ class ItemStatusIn(BaseModel):
 
 
 class AlsoNeededOut(BaseModel):
+    client_id: int
+    client_name: str
     work_id: int
     item_id: int
     type_name_bn: str
@@ -91,6 +93,7 @@ class MissingPapersMessageOut(BaseModel):
 
     text: str
     missing_count: int
+    also_for: list[str]
 
 
 class CloseIn(BaseModel):
@@ -183,6 +186,8 @@ def set_item_status(
         work=work_out(work),
         also_needed_in=[
             AlsoNeededOut(
+                client_id=a.client.id,
+                client_name=a.client.name,
                 work_id=a.work.id,
                 item_id=a.item.id,
                 type_name_bn=a.work.work_type.name_bn,

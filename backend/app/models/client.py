@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.crypto import EncryptedString
@@ -30,6 +30,8 @@ class Client(Base):
     sending_mode: Mapped[str | None] = mapped_column(String(20))
     # Nothing may be sent until the client has agreed to receive messages.
     message_permission: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Clients with the same group are linked: one owner's businesses, or a family
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("client_groups.id"), index=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

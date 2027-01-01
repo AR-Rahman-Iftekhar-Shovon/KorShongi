@@ -100,7 +100,7 @@ def test_client_who_brings_papers_is_asked_to_bring_them(db, types):
 def test_message_api(api, db, types):
     c = make(db, "bn")
     url = f"/api/v1/clients/{c.id}/missing-papers-message"
-    assert api.get(url).json() == {"text": "", "missing_count": 0}
+    assert api.get(url).json() == {"text": "", "missing_count": 0, "also_for": []}
     work_service.create_work(db, c, types["land_tax"], WorkData(period="2026-27"))
     assert api.get(url).json()["missing_count"] == 2
     assert api.get("/api/v1/clients/9999/missing-papers-message").status_code == 404

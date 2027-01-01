@@ -16,7 +16,7 @@ from app.models.paper import Paper
 from app.models.required_item import RequiredItem
 from app.models.work import Work
 from app.models.work_type import WorkType
-from app.services import audit_service
+from app.services import audit_service, link_service
 from app.services.audit_service import Who
 from app.services.errors import InvalidData
 from app.services.work_type_service import Repeats
@@ -50,8 +50,9 @@ class WorkData(BaseModel):
 
 @dataclass
 class AlsoNeeded:
-    """The same paper is missing in another open work of the same client."""
+    """The same paper is missing in another open work of this client or a linked one."""
 
+    client: Client
     work: Work
     item: RequiredItem
 
@@ -281,8 +282,9 @@ def _must_be_open(work: Work) -> None:
 def set_item_status(
     db: Session, work: Work, item: RequiredItem, status: ItemStatus, who: Who = "adviser"
 ) -> list[AlsoNeeded]:
-    """Mark one paper. When it arrived, returns where else the same paper is missing. The adviser decides
-    if it fits there too: last year's bank statement does not answer this year's request."""
+    """Mark one paper. When it arrived, returns where else the same paper is missing, linked clients included:
+    an owner's NID serves each of their businesses. The adviser decides if it fits there too: last year's
+    bank statement does not answer this year's request."""
     _must_be_open(work)
     if item.status != status:
         audit_service.record(
@@ -299,19 +301,22 @@ def set_item_status(
         db.commit()
     if status != "received" or item.paper_id is None:
         return []
+    others = link_service.linked_clients(db, db.get_one(Client, work.client_id))
+    linked = [c.id for c in others if c.archived_at is None]
     rows = db.execute(
-        select(Work, RequiredItem)
+        select(Client, Work, RequiredItem)
+        .join(Work, Work.client_id == Client.id)
         .join(RequiredItem, RequiredItem.work_id == Work.id)
         .where(
-            Work.client_id == work.client_id,
+            Client.id.in_([work.client_id, *linked]),
             Work.id != work.id,
             Work.status == "open",
             RequiredItem.paper_id == item.paper_id,
             RequiredItem.status == "missing",
         )
-        .order_by(Work.id, RequiredItem.position)
+        .order_by(Client.id != work.client_id, Client.id, Work.id, RequiredItem.position)
     )
-    return [AlsoNeeded(w, i) for w, i in rows]
+    return [AlsoNeeded(c, w, i) for c, w, i in rows]
 
 
 def missing_items(work: Work) -> list[RequiredItem]:
