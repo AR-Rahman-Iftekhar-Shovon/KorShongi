@@ -15,7 +15,7 @@ Not in the original requirements. Listed in the order they will be built.
 | S-11 | **Offline clients.** Reminders by SMS or to a relative's number, papers brought to the office, name without a phone, printed list of missing papers. | Many clients are not online. They still get reminders. | Done, except sending: no SMS company chosen yet (B-14) |
 | S-03 | **Fees.** Agreed fee per work, what was paid, what is due. | Advisers live on these fees and lose track of dues. Separate from tax amounts. | Done |
 | S-08 | **Import clients from Excel.** Check the rows on screen, then add them together. | An adviser already has a client list; typing it all in again is a barrier to starting. | Done |
-| S-06 | **Linked clients.** One owner, several businesses, spouse. | The same person is asked once, not three times. | Before the follow-up engine |
+| S-06 | **Linked clients.** One owner, several businesses, spouse. | The same person is asked once, not three times. | Done |
 | S-05 | **Notices and hearings.** A letter from the tax office with its date and papers. | Missing one is costly for the client. | With meetings and calendar |
 | S-10 | **Expiry dates.** Trade licence, import registration and similar, with a reminder to the adviser, who enters the date. | Renewals are easy to forget and bring the next work. | With meetings and calendar |
 | S-07 | **One download per work.** All its papers in a zip. | Handy when filing or answering an audit. | Once files can be uploaded |
