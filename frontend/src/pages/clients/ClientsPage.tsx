@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { HandCoins, ListPlus, Plus, UsersThree, WarningCircle } from "@phosphor-icons/react";
+import { FileXls, HandCoins, ListPlus, Plus, UsersThree, WarningCircle } from "@phosphor-icons/react";
 import { clientTypes, type ClientType } from "../../api/clients";
 import { useLang } from "../../i18n/useLang";
 import { fmtNumber } from "../../utils/format";
@@ -55,6 +55,11 @@ export function ClientsPage() {
         <Link to="/clients/dues" className="order-last inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-card px-4 text-[13px] font-semibold text-body hover:text-ink sm:order-none">
           <HandCoins size={17} />
           {t("dues.open")}
+        </Link>
+        <Link to="/clients/import" aria-label={t("importClients.open")} className="order-last inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-card px-4 text-[13px] font-semibold text-body hover:text-ink sm:order-none">
+          <FileXls size={17} />
+          <span className="sm:hidden">Excel</span>
+          <span className="hidden sm:inline">{t("importClients.open")}</span>
         </Link>
         <Link to="/clients/new" className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white hover:bg-brand-600">
           <Plus size={16} weight="bold" />
