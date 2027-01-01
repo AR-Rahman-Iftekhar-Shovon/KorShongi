@@ -60,6 +60,8 @@ export const saveWorkType = (id: number | null, data: WorkTypeInput) =>
 export const setWorkTypeArchived = (id: number, archived: boolean) => send<WorkType>(`/work-types/${id}/${archived ? "archive" : "restore"}`, "POST");
 export const listPapers = () => api<Paper[]>("/papers");
 export const listWorks = (clientId: number) => api<Work[]>(`/clients/${clientId}/works`);
+export const getMissingPapersMessage = (clientId: number) =>
+  api<{ text: string; missing_count: number }>(`/clients/${clientId}/missing-papers-message`);
 export const getWork = (id: number) => api<Work>(`/works/${id}`);
 export const createWork = (clientId: number, workTypeId: number, data: WorkInput) =>
   send<Work>(`/clients/${clientId}/works`, "POST", { ...data, work_type_id: workTypeId });

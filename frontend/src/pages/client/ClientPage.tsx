@@ -9,6 +9,7 @@ import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { useLang } from "../../i18n/useLang";
 import { fmtNumber } from "../../utils/format";
 import { ClientDetails } from "./ClientDetails";
+import { MissingPapersMessage } from "./MissingPapersMessage";
 import { WorkCard } from "./WorkCard";
 
 /** /clients/:id — who the client is, and every work with its own papers. */
@@ -47,6 +48,8 @@ function ClientView({ id }: { id: number }) {
 
   const openWorks = works.filter((w) => w.status === "open");
   const done = works.filter((w) => w.status !== "open");
+  // Changes when a paper arrives, so a message written before that is not copied by mistake.
+  const missingIds = openWorks.flatMap((w) => w.items.filter((i) => i.status === "missing").map((i) => i.id)).join();
   const replace = (next: Work) => setWorks((all) => all.map((w) => (w.id === next.id ? next : w)));
   const addButton = (
     <Link to={`/clients/${id}/works/new`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white hover:bg-brand-600">
@@ -95,6 +98,8 @@ function ClientView({ id }: { id: number }) {
             </h2>
             {!client.archived && openWorks.length > 0 && addButton}
           </div>
+
+          {missingIds && !client.archived && <MissingPapersMessage key={missingIds} clientId={id} hasPermission={client.message_permission} />}
 
           {openWorks.length === 0 ? (
             <div className="card px-5 py-10 text-center">

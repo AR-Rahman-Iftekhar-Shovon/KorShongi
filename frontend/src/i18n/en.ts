@@ -325,6 +325,18 @@ const en = {
       unknown: "Could not save. Check the form and try again.",
     },
   },
+  missingMessage: {
+    open: "Copy message for missing papers",
+    title: "Message for missing papers",
+    help: "Paste it into WhatsApp or email yourself. The app does not send it. You can change the text first.",
+    noPermission: "This client is not marked as having agreed to receive messages.",
+    copy: "Copy",
+    copyAgain: "Copy again",
+    copied: "Copied",
+    hide: "Close",
+    loadError: "Could not write the message.",
+    copyError: "The browser did not allow copying. Press and hold the text to copy it.",
+  },
   soon: {
     title: "Coming soon",
     followups: "The full follow-up board arrives in phase 2.",
