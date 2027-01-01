@@ -21,7 +21,10 @@ class Client(Base):
     tin: Mapped[str | None] = mapped_column(EncryptedString(255))
     bin: Mapped[str | None] = mapped_column(EncryptedString(255))
     language: Mapped[str] = mapped_column(String(2))
+    # How reminders go out: whatsapp, email or sms
     preferred_channel: Mapped[str] = mapped_column(String(10))
+    # How the client hands papers over: "online", or "office" when they bring them
+    papers_by: Mapped[str] = mapped_column(String(10), default="online")
     private_notes: Mapped[str] = mapped_column(Text, default="")
     # None = follow the system setting; the most specific setting wins.
     sending_mode: Mapped[str | None] = mapped_column(String(20))

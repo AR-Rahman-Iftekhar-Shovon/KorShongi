@@ -228,23 +228,50 @@ def test_api_needs_login(db):
 
 
 @requires_db
-@pytest.mark.parametrize("way", ["phone", "visit"])
-def test_offline_client_needs_no_phone_and_is_never_messaged(api, way):
+def test_client_who_is_not_online_gets_reminders_on_a_relatives_number(api):
     body = {
         "name": "Moyna Begum",
-        "preferred_channel": way,
+        "preferred_channel": "sms",
+        "papers_by": "office",
         "message_permission": True,
-        "contacts": [{"name": "Moyna Begum"}],
+        "contacts": [
+            {"name": "Moyna Begum"},  # no phone of their own
+            {"name": "Karim", "role": "Son", "phone": "01711000000", "is_main": True},
+        ],
     }
     made = api.post("/api/v1/clients", json=body)
     assert made.status_code == 201
     saved = made.json()
-    assert saved["preferred_channel"] == way and saved["message_permission"] is False
-    assert (saved["contacts"][0]["name"], saved["contacts"][0]["phone"]) == ("Moyna Begum", None)
+    assert (saved["preferred_channel"], saved["papers_by"], saved["message_permission"]) == (
+        "sms",
+        "office",
+        True,
+    )
+    assert [(c["name"], c["phone"]) for c in saved["contacts"]] == [
+        ("Moyna Begum", None),
+        ("Karim", "+8801711000000"),
+    ]
+    assert api.get("/api/v1/clients").json()["items"][0]["main_contact"]["name"] == "Karim"
 
-    # Going online later needs a fresh yes from the client.
-    url = f"/api/v1/clients/{saved['id']}"
-    online = {"name": "Moyna Begum", "preferred_channel": "whatsapp"}
-    assert api.put(url, json=online).json()["message_permission"] is False
-    assert api.put(url, json={**online, "message_permission": True}).json()["message_permission"] is True
-    assert api.put(url, json={**body, "contacts": []}).json()["message_permission"] is False
+
+@requires_db
+@pytest.mark.parametrize(
+    ("channel", "contacts", "error", "field"),
+    [
+        ("sms", [{"name": "A"}], "receiver_needs_phone", "contacts.0.phone"),
+        (
+            "whatsapp",
+            [{"phone": "01711000000"}, {"email": "a@example.com", "is_main": True}],
+            "receiver_needs_phone",
+            "contacts.1.phone",
+        ),
+        ("email", [{"phone": "01711000000"}], "receiver_needs_email", "contacts.0.email"),
+        ("sms", [], "receiver_needs_phone", "contacts"),
+    ],
+)
+def test_reminders_need_somewhere_to_go(api, channel, contacts, error, field):
+    body = {"name": "A", "preferred_channel": channel, "contacts": contacts}
+    refused = api.post("/api/v1/clients", json={**body, "message_permission": True})
+    assert refused.status_code == 422 and refused.json() == {"detail": error, "field": field}
+    # Without permission nothing is sent, so the number can be added later.
+    assert api.post("/api/v1/clients", json=body).status_code == 201

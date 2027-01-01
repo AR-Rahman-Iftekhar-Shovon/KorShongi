@@ -31,6 +31,7 @@ class ClientListItem(BaseModel):
     business_name: str
     type: str
     preferred_channel: str
+    papers_by: str
     message_permission: bool
     archived: bool
     main_contact: ContactOut | None
@@ -59,6 +60,7 @@ class ClientOut(BaseModel):
     bin: str | None
     language: str
     preferred_channel: str
+    papers_by: str
     private_notes: str
     sending_mode: str | None
     message_permission: bool
@@ -78,6 +80,7 @@ def _list_item(c: Client) -> ClientListItem:
         business_name=c.business_name,
         type=c.type,
         preferred_channel=c.preferred_channel,
+        papers_by=c.papers_by,
         message_permission=c.message_permission,
         archived=c.archived_at is not None,
         main_contact=ContactOut.model_validate(main) if main else None,
@@ -95,6 +98,7 @@ def _full(db: DbSession, c: Client) -> ClientOut:
         bin=c.bin,
         language=c.language,
         preferred_channel=c.preferred_channel,
+        papers_by=c.papers_by,
         private_notes=c.private_notes,
         sending_mode=c.sending_mode,
         message_permission=c.message_permission,

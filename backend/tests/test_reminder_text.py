@@ -56,7 +56,7 @@ def test_one_message_covers_all_open_works_and_only_missing_papers(db, types):
         message.text
         == """Dear Abdur Rahim,
 
-We have not received these papers yet. Please send them when you can.
+We have not received the papers below for Rahim Traders yet. Please send what is missing when you can.
 
 Land development tax, 2026-27, Savar plot
 - Khatian (land record)
@@ -84,6 +84,16 @@ def test_bangla_message_for_one_paper_without_a_contact(db, types):
 
 ধন্যবাদ।"""
     )
+
+
+@requires_db
+def test_client_who_brings_papers_is_asked_to_bring_them(db, types):
+    son = ContactData(name="করিম", role="ছেলে", phone="01700000001", is_main=True)
+    c = make(db, "bn", papers_by="office", preferred_channel="sms", contacts=[son])
+    work_service.create_work(db, c, types["vat_registration"], WorkData())
+    lines = missing_papers_message(db, c).text.split("\n")
+    assert lines[0] == "প্রিয় করিম,"
+    assert lines[2] == "Rahim Traders-এর নিচের কাগজটি এখনো পাইনি। সুবিধামতো অফিসে নিয়ে আসবেন।"
 
 
 @requires_db

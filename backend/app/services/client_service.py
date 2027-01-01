@@ -19,9 +19,10 @@ from app.services.errors import InvalidData
 
 ClientType = Literal["individual", "proprietorship", "partnership", "company", "other"]
 SendingMode = Literal["approve_each", "approve_once", "automatic"]
-# "phone" and "visit" are clients the adviser talks to in person (C-21). The app never messages them.
-ContactWay = Literal["whatsapp", "email", "phone", "visit"]
-MESSAGED_WAYS = ("whatsapp", "email")
+# Every client gets reminders. Who is not online brings papers to the office and gets an SMS,
+# or a relative gets the message (C-21).
+ContactWay = Literal["whatsapp", "email", "sms"]
+PapersBy = Literal["online", "office"]
 
 
 class ContactData(BaseModel):
@@ -48,6 +49,7 @@ class ClientData(BaseModel):
     bin: str = Field(default="", max_length=40)
     language: Literal["bn", "en"] = "bn"
     preferred_channel: ContactWay = "whatsapp"
+    papers_by: PapersBy = "online"
     private_notes: str = Field(default="", max_length=10_000)
     sending_mode: SendingMode | None = None
     message_permission: bool = False
@@ -76,6 +78,14 @@ def _clean(normalize: Callable[[str], str], raw: str, field: str) -> str | None:
         return normalize(raw)
     except ValueError as e:
         raise InvalidData(str(e), field) from None
+
+
+def _check_receiver(contacts: list[Contact], channel: ContactWay) -> None:
+    """Reminders go to the main contact, who may be a relative. They need a number or email to go to."""
+    need = "email" if channel == "email" else "phone"
+    i = next((i for i, c in enumerate(contacts) if c.is_main), None)
+    if i is None or getattr(contacts[i], need) is None:
+        raise InvalidData(f"receiver_needs_{need}", "contacts" if i is None else f"contacts.{i}.{need}")
 
 
 def _apply(client: Client, data: ClientData) -> None:
@@ -109,6 +119,8 @@ def _apply(client: Client, data: ClientData) -> None:
         raise InvalidData("only_one_main_contact", "contacts")
     if contacts and mains == 0:
         contacts[0].is_main = True
+    if data.message_permission:
+        _check_receiver(contacts, data.preferred_channel)
 
     for field in (
         "name",
@@ -117,13 +129,12 @@ def _apply(client: Client, data: ClientData) -> None:
         "address",
         "language",
         "preferred_channel",
+        "papers_by",
         "private_notes",
         "sending_mode",
         "message_permission",
     ):
         setattr(client, field, getattr(data, field))
-    if data.preferred_channel not in MESSAGED_WAYS:
-        client.message_permission = False
     client.tin = tin
     client.bin = bin_
     client.contacts = contacts
@@ -143,6 +154,7 @@ def _snapshot(client: Client) -> dict[str, Any]:
         "bin": _mask(client.bin),
         "language": client.language,
         "preferred_channel": client.preferred_channel,
+        "papers_by": client.papers_by,
         "private_notes": client.private_notes,
         "sending_mode": client.sending_mode,
         "message_permission": client.message_permission,

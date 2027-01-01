@@ -20,14 +20,22 @@ _BANGLA_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 _WORDS = {
     "bn": {
         "hello": "প্রিয় {name},",
-        "one": "নিচের কাগজটি এখনো পাইনি। সুবিধামতো পাঠিয়ে দেবেন।",
-        "many": "নিচের কাগজগুলো এখনো পাইনি। সুবিধামতো পাঠিয়ে দেবেন।",
+        "one": "নিচের কাগজটি এখনো পাইনি।",
+        "many": "নিচের কাগজগুলো এখনো পাইনি।",
+        "one_of": "{client}-এর নিচের কাগজটি এখনো পাইনি।",
+        "many_of": "{client}-এর নিচের কাগজগুলো এখনো পাইনি।",
+        "online": "সুবিধামতো পাঠিয়ে দেবেন।",
+        "office": "সুবিধামতো অফিসে নিয়ে আসবেন।",
         "thanks": "ধন্যবাদ।",
     },
     "en": {
         "hello": "Dear {name},",
-        "one": "We have not received this paper yet. Please send it when you can.",
-        "many": "We have not received these papers yet. Please send them when you can.",
+        "one": "We have not received the paper below yet.",
+        "many": "We have not received the papers below yet.",
+        "one_of": "We have not received the paper below for {client} yet.",
+        "many_of": "We have not received the papers below for {client} yet.",
+        "online": "Please send what is missing when you can.",
+        "office": "Please bring what is missing to the office when you can.",
         "thanks": "Thank you.",
     },
 }
@@ -76,9 +84,11 @@ def missing_papers_message(db: Session, client: Client) -> MissingPapersMessage:
     words = _WORDS[client.language]
     main = next((c for c in client.contacts if c.is_main), None)
     name = (main.name if main else "") or client.name
+    # A relative or an employee may look after several people's papers, so say whose these are.
+    asked = ("one" if count == 1 else "many") + ("" if name == client.name else "_of")
     blocks = [
         words["hello"].format(name=name),
-        words["one" if count == 1 else "many"],
+        f"{words[asked].format(client=client.name)} {words[client.papers_by]}",
         *("\n".join(_work_lines(w, client.language)) for w in works),
         words["thanks"],
     ]
