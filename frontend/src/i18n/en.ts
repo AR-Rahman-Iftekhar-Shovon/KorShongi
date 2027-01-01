@@ -337,6 +337,14 @@ const en = {
     loadError: "Could not write the message.",
     copyError: "The browser did not allow copying. Press and hold the text to copy it.",
   },
+  nextPeriod: {
+    ask: "{{work}} is finished. Start {{period}} too?",
+    help: "It asks for the same papers again. Your target date moves on by the same time.",
+    start: "Start {{period}}",
+    later: "Not now",
+    started: "{{work}} for {{period}} has started. Check its papers and target date.",
+    failed: "Could not start the next one. The list is up to date; check it and try again.",
+  },
   soon: {
     title: "Coming soon",
     followups: "The full follow-up board arrives in phase 2.",

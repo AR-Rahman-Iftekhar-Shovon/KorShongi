@@ -40,6 +40,9 @@ export type Work = {
   closed_at: string | null;
   missing_count: number;
   received_count: number;
+  /** null when the work does not repeat. */
+  next_period: string | null;
+  next_period_started: boolean;
   items: WorkItem[];
 };
 
@@ -70,4 +73,5 @@ export const setItemStatus = (workId: number, itemId: number, status: ItemStatus
   send<{ work: Work; also_needed_in: AlsoNeeded[] }>(`/works/${workId}/items/${itemId}/status`, "PUT", { status });
 export const closeWork = (id: number, evenIfMissing: boolean) => send<Work>(`/works/${id}/close`, "POST", { even_if_missing: evenIfMissing });
 export const cancelWork = (id: number) => send<Work>(`/works/${id}/cancel`, "POST");
+export const startNextWork = (id: number) => send<Work>(`/works/${id}/next`, "POST");
 export const reopenWork = (id: number) => send<Work>(`/works/${id}/reopen`, "POST");

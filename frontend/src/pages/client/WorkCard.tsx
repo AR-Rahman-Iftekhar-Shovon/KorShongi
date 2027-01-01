@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import { ArrowCounterClockwise, CaretDown, PencilSimple } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, CalendarPlus, CaretDown, PencilSimple } from "@phosphor-icons/react";
 import { ApiError } from "../../api/client";
 import { cancelWork, closeWork, reopenWork, setItemStatus, type AlsoNeeded, type ItemStatus, type Work, type WorkItem } from "../../api/works";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { useLang } from "../../i18n/useLang";
+import { fmtPeriod } from "../../utils/period";
 import { daysUntil, fmtDate, fmtNumber, pickName } from "../../utils/format";
 import { AlsoNeededNotice } from "./AlsoNeededNotice";
 import { PaperRow } from "./PaperRow";
@@ -31,6 +32,8 @@ export function WorkCard({
   startOpen,
   onChanged,
   onMoved,
+  onFinished,
+  onStartNext,
 }: {
   work: Work;
   startOpen: boolean;
@@ -38,6 +41,9 @@ export function WorkCard({
   onChanged: (w: Work) => void;
   /** Closed, cancelled or reopened, so the lists must be read again. */
   onMoved: () => void;
+  onFinished: (w: Work) => void;
+  /** Set when the next period can be started from this finished work. */
+  onStartNext?: () => Promise<void>;
 }) {
   const { t } = useTranslation();
   const lng = useLang();
@@ -84,7 +90,7 @@ export function WorkCard({
   const finish = () =>
     run(async () => {
       if (asking === "cancel") await cancelWork(work.id);
-      else await closeWork(work.id, work.missing_count > 0);
+      else onFinished(await closeWork(work.id, work.missing_count > 0));
       onMoved();
     });
 
@@ -187,10 +193,23 @@ export function WorkCard({
               </button>
             </div>
           ) : (
-            <button type="button" disabled={busy} onClick={() => run(async () => { await reopenWork(work.id); onMoved(); })} className={`${quiet} -ml-3 mt-1`}>
-              <ArrowCounterClockwise size={16} />
-              {t("works.reopen")}
-            </button>
+            <div className="mt-2 flex flex-wrap items-center gap-1 border-t border-line pt-2.5">
+              {onStartNext && work.next_period && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => run(onStartNext)}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line px-4 text-[13px] font-semibold text-body hover:text-ink disabled:opacity-60"
+                >
+                  <CalendarPlus size={17} />
+                  {t("nextPeriod.start", { period: fmtPeriod(work.next_period, lng) })}
+                </button>
+              )}
+              <button type="button" disabled={busy} onClick={() => run(async () => { await reopenWork(work.id); onMoved(); })} className={quiet}>
+                <ArrowCounterClockwise size={16} />
+                {t("works.reopen")}
+              </button>
+            </div>
           )}
         </div>
       )}

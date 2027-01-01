@@ -3,14 +3,17 @@ import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CaretDown, CaretLeft, Folders, PencilSimple, Plus } from "@phosphor-icons/react";
 import { getClient, type Client } from "../../api/clients";
-import { listWorks, type Work } from "../../api/works";
+import { listWorks, startNextWork, type Work } from "../../api/works";
 import { Avatar } from "../../components/ui/Avatar";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
+import { fmtPeriod } from "../../utils/period";
 import { useLang } from "../../i18n/useLang";
 import { fmtNumber } from "../../utils/format";
 import { ClientDetails } from "./ClientDetails";
 import { MissingPapersMessage } from "./MissingPapersMessage";
+import { NextPeriodNotice } from "./NextPeriodNotice";
 import { WorkCard } from "./WorkCard";
+import { workName } from "./workTitle";
 
 /** /clients/:id — who the client is, and every work with its own papers. */
 export function ClientPage() {
@@ -25,6 +28,10 @@ function ClientView({ id }: { id: number }) {
   const [works, setWorks] = useState<Work[]>([]);
   const [failed, setFailed] = useState(false);
   const [showDone, setShowDone] = useState(false);
+
+  const [finished, setFinished] = useState<Work | null>(null);
+  const [started, setStarted] = useState<Work | null>(null);
+  const [nextFailed, setNextFailed] = useState(false);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -51,6 +58,26 @@ function ClientView({ id }: { id: number }) {
   // Changes when a paper arrives, so a message written before that is not copied by mistake.
   const missingIds = openWorks.flatMap((w) => w.items.filter((i) => i.status === "missing").map((i) => i.id)).join();
   const replace = (next: Work) => setWorks((all) => all.map((w) => (w.id === next.id ? next : w)));
+  const canStartNext = (w: Work) =>
+    !client.archived &&
+    w.status === "closed" &&
+    w.next_period !== null &&
+    !works.some((x) => x.work_type_id === w.work_type_id && x.label === w.label && x.period === w.next_period && x.status !== "cancelled");
+  async function startNext(w: Work) {
+    setNextFailed(false);
+    try {
+      setStarted(await startNextWork(w.id));
+    } catch {
+      setNextFailed(true);
+    }
+    setFinished(null);
+    await load();
+  }
+  const onFinished = (w: Work) => {
+    setStarted(null);
+    setNextFailed(false);
+    setFinished(w);
+  };
   const addButton = (
     <Link to={`/clients/${id}/works/new`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white hover:bg-brand-600">
       <Plus size={16} weight="bold" />
@@ -99,6 +126,19 @@ function ClientView({ id }: { id: number }) {
             {!client.archived && openWorks.length > 0 && addButton}
           </div>
 
+          {finished?.next_period_started && canStartNext(finished) && (
+            <NextPeriodNotice work={finished} onStart={() => startNext(finished)} onDismiss={() => setFinished(null)} />
+          )}
+          {started && (
+            <p role="status" className="mb-3 rounded-lg border border-ok/20 bg-ok-50 px-4 py-3 text-[13px] font-medium text-ink">
+              {t("nextPeriod.started", { work: workName(started, lng), period: fmtPeriod(started.period, lng) })}
+            </p>
+          )}
+          {nextFailed && (
+            <div className="mb-3">
+              <ErrorNotice>{t("nextPeriod.failed")}</ErrorNotice>
+            </div>
+          )}
           {missingIds && !client.archived && <MissingPapersMessage key={missingIds} clientId={id} hasPermission={client.message_permission} />}
 
           {openWorks.length === 0 ? (
@@ -110,7 +150,7 @@ function ClientView({ id }: { id: number }) {
           ) : (
             <ul className="space-y-3">
               {openWorks.map((w, i) => (
-                <WorkCard key={w.id} work={w} startOpen={i === 0} onChanged={replace} onMoved={load} />
+                <WorkCard key={w.id} work={w} startOpen={i === 0 || w.id === started?.id} onChanged={replace} onMoved={load} onFinished={onFinished} />
               ))}
             </ul>
           )}
@@ -124,7 +164,15 @@ function ClientView({ id }: { id: number }) {
               {showDone && (
                 <ul className="mt-2 space-y-3">
                   {done.map((w) => (
-                    <WorkCard key={w.id} work={w} startOpen={false} onChanged={replace} onMoved={load} />
+                    <WorkCard
+                      key={w.id}
+                      work={w}
+                      startOpen={false}
+                      onChanged={replace}
+                      onMoved={load}
+                      onFinished={onFinished}
+                      onStartNext={canStartNext(w) ? () => startNext(w) : undefined}
+                    />
                   ))}
                 </ul>
               )}
