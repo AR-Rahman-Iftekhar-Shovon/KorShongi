@@ -19,6 +19,9 @@ from app.services.errors import InvalidData
 
 ClientType = Literal["individual", "proprietorship", "partnership", "company", "other"]
 SendingMode = Literal["approve_each", "approve_once", "automatic"]
+# "phone" and "visit" are clients the adviser talks to in person (C-21). The app never messages them.
+ContactWay = Literal["whatsapp", "email", "phone", "visit"]
+MESSAGED_WAYS = ("whatsapp", "email")
 
 
 class ContactData(BaseModel):
@@ -44,7 +47,7 @@ class ClientData(BaseModel):
     tin: str = Field(default="", max_length=40)
     bin: str = Field(default="", max_length=40)
     language: Literal["bn", "en"] = "bn"
-    preferred_channel: Literal["whatsapp", "email"] = "whatsapp"
+    preferred_channel: ContactWay = "whatsapp"
     private_notes: str = Field(default="", max_length=10_000)
     sending_mode: SendingMode | None = None
     message_permission: bool = False
@@ -94,8 +97,9 @@ def _apply(client: Client, data: ClientData) -> None:
             raise InvalidData("unknown_contact", f"contacts.{i}.id")
         contact.phone = _clean(normalize_phone, c.phone, f"contacts.{i}.phone")
         contact.email = _clean(normalize_email, c.email, f"contacts.{i}.email")
-        if contact.phone is None and contact.email is None:
-            raise InvalidData("contact_needs_phone_or_email", f"contacts.{i}.phone")
+        # A name alone is enough: not everyone has a phone of their own.
+        if contact.phone is None and contact.email is None and not c.name:
+            raise InvalidData("contact_needs_name", f"contacts.{i}.name")
         contact.name = c.name or data.name
         contact.role = c.role
         contact.is_main = c.is_main
@@ -118,6 +122,8 @@ def _apply(client: Client, data: ClientData) -> None:
         "message_permission",
     ):
         setattr(client, field, getattr(data, field))
+    if data.preferred_channel not in MESSAGED_WAYS:
+        client.message_permission = False
     client.tin = tin
     client.bin = bin_
     client.contacts = contacts

@@ -99,7 +99,7 @@ def test_first_contact_becomes_main_and_two_mains_are_refused(db):
         ({"name": "  "}, "name_required", "name"),
         ({"tin": "123"}, "invalid_tin", "tin"),
         ({"contacts": [{"phone": "01711000000"}, {"phone": "123"}]}, "invalid_phone", "contacts.1.phone"),
-        ({"contacts": [{"name": "No details"}]}, "contact_needs_phone_or_email", "contacts.0.phone"),
+        ({"contacts": [{"role": "Owner"}]}, "contact_needs_name", "contacts.0.name"),
     ],
 )
 def test_bad_data_names_the_field_and_saves_nothing(db, kw, code, field):
@@ -225,3 +225,26 @@ def test_api_needs_login(db):
     assert anonymous.get("/api/v1/clients").status_code == 401
     assert anonymous.post("/api/v1/clients", json={"name": "X"}).status_code == 401
     assert anonymous.get("/api/v1/clients/1").status_code == 401
+
+
+@requires_db
+@pytest.mark.parametrize("way", ["phone", "visit"])
+def test_offline_client_needs_no_phone_and_is_never_messaged(api, way):
+    body = {
+        "name": "Moyna Begum",
+        "preferred_channel": way,
+        "message_permission": True,
+        "contacts": [{"name": "Moyna Begum"}],
+    }
+    made = api.post("/api/v1/clients", json=body)
+    assert made.status_code == 201
+    saved = made.json()
+    assert saved["preferred_channel"] == way and saved["message_permission"] is False
+    assert (saved["contacts"][0]["name"], saved["contacts"][0]["phone"]) == ("Moyna Begum", None)
+
+    # Going online later needs a fresh yes from the client.
+    url = f"/api/v1/clients/{saved['id']}"
+    online = {"name": "Moyna Begum", "preferred_channel": "whatsapp"}
+    assert api.put(url, json=online).json()["message_permission"] is False
+    assert api.put(url, json={**online, "message_permission": True}).json()["message_permission"] is True
+    assert api.put(url, json={**body, "contacts": []}).json()["message_permission"] is False
