@@ -11,6 +11,7 @@ import { copyFrom } from "../../utils/clipboard";
 export function MissingPapersMessage({ clientId, askPermission, printFirst }: { clientId: number; askPermission: boolean; printFirst: boolean }) {
   const { t } = useTranslation();
   const [text, setText] = useState<string | null>(null);
+  const [alsoFor, setAlsoFor] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState<"load" | "copy" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,6 +40,7 @@ export function MissingPapersMessage({ clientId, askPermission, printFirst }: { 
     try {
       const message = await getMissingPapersMessage(clientId);
       fresh.current = true;
+      setAlsoFor(message.also_for);
       setText(message.text);
     } catch {
       setFailed("load");
@@ -83,6 +85,7 @@ export function MissingPapersMessage({ clientId, askPermission, printFirst }: { 
         </button>
       </div>
       {askPermission && <p className="mt-3 rounded-md bg-soft px-3 py-2 text-[13px] text-body">{t("missingMessage.noPermission")}</p>}
+      {alsoFor.length > 0 && <p className="mt-3 break-words rounded-md bg-brand-50 px-3 py-2 text-[13px] text-ink">{t("missingMessage.alsoFor", { names: alsoFor.join(", ") })}</p>}
       <textarea
         ref={box}
         aria-label={t("missingMessage.title")}

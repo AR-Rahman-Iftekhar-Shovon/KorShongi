@@ -54,8 +54,8 @@ export type Work = {
   items: WorkItem[];
 };
 
-/** Another open work of the same client that is still missing the paper that just arrived. */
-export type AlsoNeeded = Pick<Work, "type_name_bn" | "type_name_en" | "period" | "label"> & { work_id: number; item_id: number };
+/** Another open work of the same or a linked client that is still missing the paper that just arrived. */
+export type AlsoNeeded = Pick<Work, "type_name_bn" | "type_name_en" | "period" | "label"> & { client_id: number; client_name: string; work_id: number; item_id: number };
 
 export type WorkItemInput = { id: number | null; paper_id: number | null; name_bn: string; name_en: string; note: string };
 export type WorkInput = Pick<Work, "repeats" | "period" | "label" | "target_date" | "notes" | "submitted_on" | "reference"> & {
@@ -85,7 +85,7 @@ export const setWorkTypeArchived = (id: number, archived: boolean) => send<WorkT
 export const listPapers = () => api<Paper[]>("/papers");
 export const listWorks = (clientId: number) => api<Work[]>(`/clients/${clientId}/works`);
 export const getMissingPapersMessage = (clientId: number) =>
-  api<{ text: string; missing_count: number }>(`/clients/${clientId}/missing-papers-message`);
+  api<{ text: string; missing_count: number; /** Linked clients whose papers are in the text too. */ also_for: string[] }>(`/clients/${clientId}/missing-papers-message`);
 export const getWork = (id: number) => api<Work>(`/works/${id}`);
 export const createWork = (clientId: number, workTypeId: number, data: WorkInput) =>
   send<Work>(`/clients/${clientId}/works`, "POST", { ...data, work_type_id: workTypeId });

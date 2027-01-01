@@ -11,6 +11,7 @@ import { useLang } from "../../i18n/useLang";
 import { fmtTaka } from "../../utils/money";
 import { fmtNumber } from "../../utils/format";
 import { ClientDetails } from "./ClientDetails";
+import { LinkedClients } from "./LinkedClients";
 import { MissingPapersMessage } from "./MissingPapersMessage";
 import { NextPeriodNotice } from "./NextPeriodNotice";
 import { Originals } from "./Originals";
@@ -34,6 +35,9 @@ function ClientView({ id }: { id: number }) {
   const [finished, setFinished] = useState<Work | null>(null);
   const [started, setStarted] = useState<Work | null>(null);
   const [nextFailed, setNextFailed] = useState(false);
+
+  /** Goes up when links, or papers of a linked client, change. */
+  const [linksVersion, setLinksVersion] = useState(0);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -62,7 +66,10 @@ function ClientView({ id }: { id: number }) {
   const showDone = doneToggled ?? done.some((w) => w.due > 0);
   // Changes when a paper arrives, so a message written before that is not copied by mistake.
   const missingIds = openWorks.flatMap((w) => w.items.filter((i) => i.status === "missing").map((i) => i.id)).join();
-  const replace = (next: Work) => setWorks((all) => all.map((w) => (w.id === next.id ? next : w)));
+  const replace = (next: Work) => {
+    if (next.client_id !== id) setLinksVersion((v) => v + 1);
+    setWorks((all) => all.map((w) => (w.id === next.id ? next : w)));
+  };
   const canStartNext = (w: Work) =>
     !client.archived &&
     w.status === "closed" &&
@@ -145,7 +152,7 @@ function ClientView({ id }: { id: number }) {
               <ErrorNotice>{t("nextPeriod.failed")}</ErrorNotice>
             </div>
           )}
-          {missingIds && !client.archived && <MissingPapersMessage key={missingIds} clientId={id} askPermission={!client.message_permission} printFirst={client.papers_by === "office"} />}
+          {missingIds && !client.archived && <MissingPapersMessage key={`${missingIds}/${linksVersion}`} clientId={id} askPermission={!client.message_permission} printFirst={client.papers_by === "office"} />}
 
           {openWorks.length === 0 ? (
             <div className="card px-5 py-10 text-center">
@@ -187,6 +194,7 @@ function ClientView({ id }: { id: number }) {
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <ClientDetails client={client} />
+          <LinkedClients client={client} version={linksVersion} onChanged={() => setLinksVersion((v) => v + 1)} />
           <Originals clientId={id} />
         </div>
       </div>

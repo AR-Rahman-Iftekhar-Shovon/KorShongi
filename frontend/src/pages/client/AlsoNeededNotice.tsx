@@ -5,14 +5,16 @@ import type { AlsoNeeded } from "../../api/works";
 import { useLang } from "../../i18n/useLang";
 import { workDetail, workName } from "./workTitle";
 
-/** Offers to mark the same paper in the client's other works. The adviser decides: it may be for another year. */
+/** Offers to mark the same paper in this client's other works and in linked clients' works. The adviser decides: it may be for another year. */
 export function AlsoNeededNotice({
   paper,
   works,
+  clientId,
   onMark,
   onDismiss,
 }: {
   paper: string;
+  clientId: number;
   works: AlsoNeeded[];
   onMark: (w: AlsoNeeded) => Promise<void>;
   onDismiss: () => void;
@@ -32,6 +34,7 @@ export function AlsoNeededNotice({
         {works.map((w) => (
           <li key={w.item_id} className="flex items-center gap-3">
             <span className="min-w-0 flex-1 text-[13px] text-body">
+              {w.client_id !== clientId && <span className="block break-words font-semibold text-ink">{w.client_name}</span>}
               {workName(w, lng)} <span className="text-subtle">{workDetail(w, lng)}</span>
             </span>
             <button

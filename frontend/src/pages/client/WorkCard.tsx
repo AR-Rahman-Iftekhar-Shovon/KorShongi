@@ -134,7 +134,7 @@ export function WorkCard({
 
       {open && (
         <div className="border-t border-line px-4 pb-3 pt-3">
-          {also && <AlsoNeededNotice {...also} onMark={markThere} onDismiss={() => setAlso(null)} />}
+          {also && <AlsoNeededNotice {...also} clientId={work.client_id} onMark={markThere} onDismiss={() => setAlso(null)} />}
           {work.items.length === 0 ? (
             <p className="py-2 text-sm text-subtle">{t("works.noPapers")}</p>
           ) : (
