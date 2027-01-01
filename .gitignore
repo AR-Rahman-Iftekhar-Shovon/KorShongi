@@ -43,6 +43,7 @@ CLAUDE.md
 .claude/
 Instructions.md
 design-references/
+backend/tax details.txt
 
 # Editor-extension runtime files (not project code)
 .github/modernize/
