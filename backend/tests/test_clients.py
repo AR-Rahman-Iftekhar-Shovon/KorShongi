@@ -1,4 +1,3 @@
-import pyotp
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
@@ -6,9 +5,10 @@ from sqlalchemy import select, text
 from app.core.crypto import decrypt, encrypt
 from app.main import create_app
 from app.models.audit_log import AuditLog
-from app.services import auth_service, client_service
-from app.services.client_service import ClientData, ClientError
+from app.services import client_service
+from app.services.client_service import ClientData
 from app.services.contact_details import normalize_bin, normalize_email, normalize_phone, normalize_tin
+from app.services.errors import InvalidData
 from tests.conftest import requires_db
 
 TIN = "123456789012"
@@ -84,7 +84,7 @@ def test_first_contact_becomes_main_and_two_mains_are_refused(db):
     c = make(db, contacts=[{"phone": "01711000000"}, {"name": "Accountant", "email": "acc@example.com"}])
     assert [p.is_main for p in c.contacts] == [True, False]
     assert c.contacts[0].name == "Rahim Traders"
-    with pytest.raises(ClientError) as e:
+    with pytest.raises(InvalidData) as e:
         make(
             db,
             contacts=[{"phone": "01711000001", "is_main": True}, {"phone": "01711000002", "is_main": True}],
@@ -103,7 +103,7 @@ def test_first_contact_becomes_main_and_two_mains_are_refused(db):
     ],
 )
 def test_bad_data_names_the_field_and_saves_nothing(db, kw, code, field):
-    with pytest.raises(ClientError) as e:
+    with pytest.raises(InvalidData) as e:
         make(db, **kw)
     assert (e.value.code, e.value.field) == (code, field)
     assert client_service.list_clients(db).total == 0
@@ -138,7 +138,7 @@ def test_edit_keeps_adds_and_removes_contacts_and_logs_only_changes(db):
 def test_failed_edit_changes_nothing_and_foreign_contacts_are_refused(db):
     a = make(db)
     b = make(db, "Karim Store", contacts=[{"phone": "01811000000"}])
-    with pytest.raises(ClientError):
+    with pytest.raises(InvalidData):
         client_service.update_client(
             db,
             a,
@@ -146,7 +146,7 @@ def test_failed_edit_changes_nothing_and_foreign_contacts_are_refused(db):
                 name="Changed", contacts=[{"id": a.contacts[0].id, "phone": "01911000000"}, {"phone": "bad"}]
             ),
         )
-    with pytest.raises(ClientError) as e:
+    with pytest.raises(InvalidData) as e:
         client_service.update_client(
             db, a, ClientData(name="X", contacts=[{"id": b.contacts[0].id, "phone": "01911000000"}])
         )
@@ -186,17 +186,6 @@ def test_shared_phone_is_allowed_but_reported(db):
         (a.id, "+8801711000000")
     ]
     assert client_service.shared_details(db, make(db, "No contacts", contacts=[])) == []
-
-
-@pytest.fixture
-def api(db):
-    account = auth_service.create_adviser(db, "mahmud", "Mahmud", "correct horse battery")
-    code = pyotp.TOTP(account.user.totp_secret).now()
-    client = TestClient(create_app())
-    client.post(
-        "/api/v1/auth/login", json={"username": "mahmud", "password": "correct horse battery", "code": code}
-    )
-    return client
 
 
 @requires_db

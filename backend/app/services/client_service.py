@@ -15,6 +15,7 @@ from app.models.contact import Contact
 from app.services import audit_service
 from app.services.audit_service import Who
 from app.services.contact_details import normalize_bin, normalize_email, normalize_phone, normalize_tin
+from app.services.errors import InvalidData
 
 ClientType = Literal["individual", "proprietorship", "partnership", "company", "other"]
 SendingMode = Literal["approve_each", "approve_once", "automatic"]
@@ -50,15 +51,6 @@ class ClientData(BaseModel):
     contacts: list[ContactData] = Field(default_factory=list, max_length=20)
 
 
-class ClientError(Exception):
-    """The data cannot be saved. `field` points at the form input, e.g. 'contacts.1.phone'."""
-
-    def __init__(self, code: str, field: str):
-        super().__init__(code)
-        self.code = code
-        self.field = field
-
-
 @dataclass
 class ClientPage:
     items: list[Client]
@@ -80,12 +72,12 @@ def _clean(normalize: Callable[[str], str], raw: str, field: str) -> str | None:
     try:
         return normalize(raw)
     except ValueError as e:
-        raise ClientError(str(e), field) from None
+        raise InvalidData(str(e), field) from None
 
 
 def _apply(client: Client, data: ClientData) -> None:
     if not data.name:
-        raise ClientError("name_required", "name")
+        raise InvalidData("name_required", "name")
     tin = _clean(normalize_tin, data.tin, "tin")
     bin_ = _clean(normalize_bin, data.bin, "bin")
 
@@ -99,18 +91,18 @@ def _apply(client: Client, data: ClientData) -> None:
             contact = existing[c.id]
             seen.add(c.id)
         else:
-            raise ClientError("unknown_contact", f"contacts.{i}.id")
+            raise InvalidData("unknown_contact", f"contacts.{i}.id")
         contact.phone = _clean(normalize_phone, c.phone, f"contacts.{i}.phone")
         contact.email = _clean(normalize_email, c.email, f"contacts.{i}.email")
         if contact.phone is None and contact.email is None:
-            raise ClientError("contact_needs_phone_or_email", f"contacts.{i}.phone")
+            raise InvalidData("contact_needs_phone_or_email", f"contacts.{i}.phone")
         contact.name = c.name or data.name
         contact.role = c.role
         contact.is_main = c.is_main
         contacts.append(contact)
     mains = sum(c.is_main for c in contacts)
     if mains > 1:
-        raise ClientError("only_one_main_contact", "contacts")
+        raise InvalidData("only_one_main_contact", "contacts")
     if contacts and mains == 0:
         contacts[0].is_main = True
 
@@ -173,7 +165,7 @@ def update_client(db: Session, client: Client, data: ClientData, who: Who = "adv
     before, old_tin, old_bin = _snapshot(client), client.tin, client.bin
     try:
         _apply(client, data)
-    except ClientError:
+    except InvalidData:
         db.rollback()  # drop half-applied contact edits
         raise
     after = _snapshot(client)

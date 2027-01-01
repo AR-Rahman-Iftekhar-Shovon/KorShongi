@@ -105,14 +105,14 @@ def _full(db: DbSession, c: Client) -> ClientOut:
     )
 
 
-def _existing_client(client_id: int, db: DbSession) -> Client:
+def existing_client(client_id: int, db: DbSession) -> Client:
     client = client_service.get_client(db, client_id)
     if client is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="client_not_found")
     return client
 
 
-ExistingClient = Annotated[Client, Depends(_existing_client)]
+ExistingClient = Annotated[Client, Depends(existing_client)]
 
 
 @router.get("", response_model=ClientListOut)
