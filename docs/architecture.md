@@ -53,6 +53,7 @@ The spec's 14 tables, plus:
 | `usage_events` | Monthly WhatsApp + AI usage (spec). AI calls by the client messenger and morning summary are not recorded anywhere else. |
 | `alerts` | ~8 spec situations "alert the adviser"; each needs seen/dismissed state. |
 | `work_types`, `work_type_papers` | Kinds of work and their editable starter paper lists (C-18). |
+| `follow_ups`, `messages`, `message_follow_ups`, `reminder_settings` | Built for the engine. A follow-up stores only draft, active, promised, needs_adviser or paused; the other statuses are worked out from the work and its papers. One message can cover several follow-ups (C-25). |
 | `works` | One piece of work for a client: kind, period, status. Required items and follow-ups belong to it; a document can be linked to several. |
 
 Fields instead of tables: on `messages` — idempotency key (unique), `sending` status; on `clients` — last inbound WhatsApp time (24h rule), paused-until, stop-requested; on `documents` — match source, match confidence, review decision, verified-by/at. Dropped from an earlier draft as overengineering: separate `outbox` and `required_item_matches` tables.
