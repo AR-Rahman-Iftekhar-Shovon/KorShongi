@@ -1,6 +1,7 @@
 """Admin commands, run on the server itself (that access is what makes the resets safe).
 
 Usage: python -m app.cli create-user | reset-authenticator | reset-password | seed-demo
+       | load-starter-lists
 """
 
 import argparse
@@ -10,7 +11,7 @@ import sys
 import segno
 
 from app.db.session import _session_factory
-from app.services import auth_service, demo_data
+from app.services import auth_service, demo_data, starter_lists
 
 
 def _ask_new_password() -> str | None:
@@ -90,11 +91,19 @@ def seed_demo() -> int:
     return 0
 
 
+def load_starter_lists() -> int:
+    with _session_factory()() as db:
+        added = starter_lists.add_starter_lists(db)
+    print(f"Added {added} kinds of work with their paper lists. Existing ones were not changed.")
+    return 0
+
+
 COMMANDS = {
     "create-user": create_user,
     "reset-authenticator": reset_authenticator,
     "reset-password": reset_password,
     "seed-demo": seed_demo,
+    "load-starter-lists": load_starter_lists,
 }
 
 

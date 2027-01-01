@@ -5,6 +5,22 @@ from app.models.audit_log import AuditLog
 from app.models.client import Client
 from app.models.contact import Contact
 from app.models.login_session import LoginSession
+from app.models.paper import Paper
+from app.models.required_item import RequiredItem
 from app.models.user import User
+from app.models.work import Work
+from app.models.work_type import WorkType, WorkTypePaper
 
-__all__ = ["AuditLog", "Base", "Client", "Contact", "LoginSession", "User"]
+__all__ = [
+    "AuditLog",
+    "Base",
+    "Client",
+    "Contact",
+    "LoginSession",
+    "Paper",
+    "RequiredItem",
+    "User",
+    "Work",
+    "WorkType",
+    "WorkTypePaper",
+]
