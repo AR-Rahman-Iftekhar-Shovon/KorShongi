@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.api.deps import DbSession, current_login
 from app.models.client import Client
-from app.services import client_service
+from app.services import client_service, original_service
 from app.services.client_service import ClientData, ClientType
 
 router = APIRouter(prefix="/clients", tags=["clients"], dependencies=[Depends(current_login)])
@@ -63,6 +63,7 @@ class ClientOut(BaseModel):
     sending_mode: str | None
     message_permission: bool
     archived: bool
+    originals_held: int
     created_at: datetime
     updated_at: datetime
     contacts: list[ContactOut]
@@ -98,6 +99,7 @@ def _full(db: DbSession, c: Client) -> ClientOut:
         sending_mode=c.sending_mode,
         message_permission=c.message_permission,
         archived=c.archived_at is not None,
+        originals_held=original_service.count_held(db, c),
         created_at=c.created_at,
         updated_at=c.updated_at,
         contacts=[ContactOut.model_validate(p) for p in c.contacts],

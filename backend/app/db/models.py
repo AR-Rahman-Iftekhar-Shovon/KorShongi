@@ -5,6 +5,7 @@ from app.models.audit_log import AuditLog
 from app.models.client import Client
 from app.models.contact import Contact
 from app.models.login_session import LoginSession
+from app.models.original_paper import OriginalPaper
 from app.models.paper import Paper
 from app.models.required_item import RequiredItem
 from app.models.user import User
@@ -17,6 +18,7 @@ __all__ = [
     "Client",
     "Contact",
     "LoginSession",
+    "OriginalPaper",
     "Paper",
     "RequiredItem",
     "User",

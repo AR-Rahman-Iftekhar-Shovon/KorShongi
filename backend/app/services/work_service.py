@@ -3,13 +3,14 @@
 import calendar
 import re
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.clock import dhaka_today
 from app.models.client import Client
 from app.models.paper import Paper
 from app.models.required_item import RequiredItem
@@ -19,9 +20,6 @@ from app.services import audit_service
 from app.services.audit_service import Who
 from app.services.errors import InvalidData
 from app.services.work_type_service import Repeats
-
-# Bangladesh has no daylight saving, so a fixed offset is enough.
-DHAKA = timezone(timedelta(hours=6))
 
 ItemStatus = Literal["missing", "received", "not_needed"]
 
@@ -107,7 +105,7 @@ def next_period(work: Work) -> str | None:
 def next_period_started(work: Work, today: date | None = None) -> bool:
     """Whether the next period has begun in Dhaka. Before that its papers do not exist yet."""
     period = next_period(work)
-    today = today or datetime.now(DHAKA).date()
+    today = today or dhaka_today()
     return period is not None and _period_start(work.repeats, period) <= today
 
 
