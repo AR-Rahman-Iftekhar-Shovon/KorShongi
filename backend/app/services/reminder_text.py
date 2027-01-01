@@ -74,21 +74,24 @@ def _work_lines(work: Work, language: str) -> list[str]:
     return lines
 
 
-def _asked_for(db: Session, client: Client) -> list[Work]:
+def _asked_for(db: Session, client: Client, only: set[int] | None) -> list[Work]:
     return [
-        w for w in work_service.list_works(db, client) if w.status == "open" and work_service.missing_items(w)
+        w
+        for w in work_service.list_works(db, client)
+        if w.status == "open" and work_service.missing_items(w) and (only is None or w.id in only)
     ]
 
 
-def missing_papers_message(db: Session, client: Client) -> MissingPapersMessage:
+def missing_papers_message(db: Session, client: Client, only: set[int] | None = None) -> MissingPapersMessage:
     """One message for everything missing in all open works, in the client's language.
 
     Papers of linked clients come along when the same person gets their messages, so they are asked once.
+    `only` limits it to these works: a reminder leaves out what was promised for later.
     """
-    works = _asked_for(db, client)
+    works = _asked_for(db, client, only)
     if not works:
         return MissingPapersMessage("", 0)
-    linked = [(c, w) for c in link_service.asked_together(db, client) if (w := _asked_for(db, c))]
+    linked = [(c, w) for c in link_service.asked_together(db, client) if (w := _asked_for(db, c, only))]
     everyone = [(client, works), *linked]
     count = sum(len(work_service.missing_items(w)) for _, theirs in everyone for w in theirs)
     words = _WORDS[client.language]

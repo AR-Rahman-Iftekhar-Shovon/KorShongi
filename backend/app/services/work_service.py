@@ -16,7 +16,7 @@ from app.models.paper import Paper
 from app.models.required_item import RequiredItem
 from app.models.work import Work
 from app.models.work_type import WorkType
-from app.services import audit_service, link_service
+from app.services import audit_service, follow_up_service, link_service
 from app.services.audit_service import Who
 from app.services.errors import InvalidData
 from app.services.work_type_service import Repeats
@@ -298,6 +298,8 @@ def set_item_status(
         )
         item.status = status
         item.received_at = datetime.now(UTC) if status == "received" else None
+        if status == "received":
+            follow_up_service.paper_arrived(db, work, datetime.now(UTC))
         db.commit()
     if status != "received" or item.paper_id is None:
         return []
@@ -341,6 +343,7 @@ def reopen_work(db: Session, work: Work, who: Who = "adviser") -> Work:
     if work.status == "open":
         return work
     _refuse_twin(db, work, work.work_type_id, work.period, work.label)
+    follow_up_service.work_reopened(db, work, datetime.now(UTC))
     return _set_status(db, work, "open", "work.reopened", who)
 
 
