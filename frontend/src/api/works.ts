@@ -1,5 +1,6 @@
 import { api } from "./client";
 import type { ClientType } from "./clients";
+import type { Payment } from "./fees";
 
 export const repeatsOptions = ["once", "monthly", "quarterly", "yearly"] as const;
 export type Repeats = (typeof repeatsOptions)[number];
@@ -44,6 +45,12 @@ export type Work = {
   /** null when the work does not repeat. */
   next_period: string | null;
   next_period_started: boolean;
+  /** The adviser's own fee in taka; null when none is written down. */
+  fee: number | null;
+  discount: number;
+  paid: number;
+  due: number;
+  payments: Payment[];
   items: WorkItem[];
 };
 

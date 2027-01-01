@@ -7,9 +7,11 @@ import { cancelWork, closeWork, reopenWork, setItemStatus, type AlsoNeeded, type
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { useLang } from "../../i18n/useLang";
 import { fmtPeriod } from "../../utils/period";
+import { fmtTaka } from "../../utils/money";
 import { daysUntil, fmtDate, fmtNumber, pickName } from "../../utils/format";
 import { AlsoNeededNotice } from "./AlsoNeededNotice";
 import { PaperRow } from "./PaperRow";
+import { WorkFee } from "./WorkFee";
 import { workDetail, workName } from "./workTitle";
 
 const KNOWN_ERRORS: readonly string[] = ["work_not_open", "papers_missing", "same_work_exists", "network"];
@@ -37,7 +39,7 @@ export function WorkCard({
 }: {
   work: Work;
   startOpen: boolean;
-  /** A paper changed: here, or in another work after "mark there too". */
+  /** A paper or the fee changed: here, or in another work after "mark there too". */
   onChanged: (w: Work) => void;
   /** Closed, cancelled or reopened, so the lists must be read again. */
   onMoved: () => void;
@@ -107,6 +109,7 @@ export function WorkCard({
                 ? work.target_date && <TargetDate date={work.target_date} />
                 : t(`works.${work.status}On`, { date: work.closed_at ? fmtDate(work.closed_at, lng) : "" })}
             </span>
+            {!open && work.due > 0 && <span className="num mt-0.5 block text-xs text-subtle">{t("fees.dueShort", { amount: fmtTaka(work.due, lng) })}</span>}
           </span>
           <span className="flex shrink-0 flex-col items-end gap-1.5">
             <span className={`text-xs font-semibold ${work.missing_count > 0 ? "text-body" : "text-ok"}`}>
@@ -150,6 +153,7 @@ export function WorkCard({
             </p>
           )}
           {work.notes && <p className="mt-2 whitespace-pre-line break-words text-[13px] text-body">{work.notes}</p>}
+          <WorkFee work={work} onChanged={onChanged} />
           {error && (
             <div className="mt-3">
               <ErrorNotice action={{ label: t("works.refresh"), onClick: onMoved }}>{t(`works.errors.${error}`)}</ErrorNotice>

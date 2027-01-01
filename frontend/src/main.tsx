@@ -14,6 +14,7 @@ import { ClientsPage } from "./pages/clients/ClientsPage";
 import { ClientPage } from "./pages/client/ClientPage";
 import { WorkFormPage } from "./pages/work-form/WorkFormPage";
 import { PaperListPage } from "./pages/paper-list/PaperListPage";
+import { DuesPage } from "./pages/dues/DuesPage";
 import { StartManyPage } from "./pages/start-many/StartManyPage";
 import { WorkTypesPage } from "./pages/work-types/WorkTypesPage";
 import { WorkTypeFormPage } from "./pages/work-type-form/WorkTypeFormPage";
@@ -33,6 +34,7 @@ const router = createBrowserRouter([
           { index: true, element: <TodayPage /> },
           { path: "clients", element: <ClientsPage /> },
           { path: "clients/new", element: <ClientFormPage /> },
+          { path: "clients/dues", element: <DuesPage /> },
           { path: "clients/start-work", element: <StartManyPage /> },
           { path: "clients/:id", element: <ClientPage /> },
           { path: "clients/:id/works/new", element: <WorkFormPage /> },

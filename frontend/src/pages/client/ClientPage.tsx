@@ -8,6 +8,7 @@ import { Avatar } from "../../components/ui/Avatar";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { fmtPeriod } from "../../utils/period";
 import { useLang } from "../../i18n/useLang";
+import { fmtTaka } from "../../utils/money";
 import { fmtNumber } from "../../utils/format";
 import { ClientDetails } from "./ClientDetails";
 import { MissingPapersMessage } from "./MissingPapersMessage";
@@ -28,7 +29,7 @@ function ClientView({ id }: { id: number }) {
   const [client, setClient] = useState<Client | null>(null);
   const [works, setWorks] = useState<Work[]>([]);
   const [failed, setFailed] = useState(false);
-  const [showDone, setShowDone] = useState(false);
+  const [doneToggled, setShowDone] = useState<boolean | null>(null);
 
   const [finished, setFinished] = useState<Work | null>(null);
   const [started, setStarted] = useState<Work | null>(null);
@@ -56,6 +57,9 @@ function ClientView({ id }: { id: number }) {
 
   const openWorks = works.filter((w) => w.status === "open");
   const done = works.filter((w) => w.status !== "open");
+  const due = works.reduce((sum, w) => sum + w.due, 0);
+  // Finished work with a fee still due must not stay out of sight.
+  const showDone = doneToggled ?? done.some((w) => w.due > 0);
   // Changes when a paper arrives, so a message written before that is not copied by mistake.
   const missingIds = openWorks.flatMap((w) => w.items.filter((i) => i.status === "missing").map((i) => i.id)).join();
   const replace = (next: Work) => setWorks((all) => all.map((w) => (w.id === next.id ? next : w)));
@@ -100,6 +104,7 @@ function ClientView({ id }: { id: number }) {
             <p className="mt-0.5 break-words text-[13px] text-subtle">
               {[client.business_name, t(`clients.types.${client.type}`)].filter(Boolean).join(", ")}
             </p>
+            {due > 0 && <p className="num mt-1 text-[13px] font-semibold text-ink">{t("fees.totalDue", { amount: fmtTaka(due, lng) })}</p>}
           </div>
           <Link
             to={`/clients/${id}/edit`}
