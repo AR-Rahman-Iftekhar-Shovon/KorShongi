@@ -1,6 +1,7 @@
 import { api } from "./client";
 import type { ClientType } from "./clients";
 import type { Payment } from "./fees";
+import type { FollowUp } from "./followUps";
 
 export const repeatsOptions = ["once", "monthly", "quarterly", "yearly"] as const;
 export type Repeats = (typeof repeatsOptions)[number];
@@ -51,6 +52,8 @@ export type Work = {
   paid: number;
   due: number;
   payments: Payment[];
+  /** Chasing the missing papers; null when it was not started. */
+  follow_up: FollowUp | null;
   items: WorkItem[];
 };
 

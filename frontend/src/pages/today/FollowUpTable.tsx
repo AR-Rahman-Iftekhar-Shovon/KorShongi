@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   DotsThree,
@@ -88,9 +89,9 @@ export function FollowUpTable() {
       <CardHeader
         title={t("followups.title")}
         action={
-          <a href="/followups" className="text-[13px] font-semibold text-brand hover:underline">
+          <Link to="/followups" className="text-[13px] font-semibold text-brand hover:underline">
             {t("followups.seeAll")}
-          </a>
+          </Link>
         }
       />
       <div role="tablist" className="no-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1">

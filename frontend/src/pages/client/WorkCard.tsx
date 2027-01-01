@@ -5,6 +5,7 @@ import { ArrowCounterClockwise, CalendarPlus, CaretDown, PencilSimple } from "@p
 import { ApiError } from "../../api/client";
 import { cancelWork, closeWork, reopenWork, setItemStatus, type AlsoNeeded, type ItemStatus, type Work, type WorkItem } from "../../api/works";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
+import { StatusChip } from "../../components/ui/StatusChip";
 import { useLang } from "../../i18n/useLang";
 import { fmtPeriod } from "../../utils/period";
 import { fmtTaka } from "../../utils/money";
@@ -12,6 +13,7 @@ import { daysUntil, fmtDate, fmtNumber, pickName } from "../../utils/format";
 import { AlsoNeededNotice } from "./AlsoNeededNotice";
 import { PaperRow } from "./PaperRow";
 import { WorkFee } from "./WorkFee";
+import { WorkFollowUp } from "./WorkFollowUp";
 import { workDetail, workName } from "./workTitle";
 
 const KNOWN_ERRORS: readonly string[] = ["work_not_open", "papers_missing", "same_work_exists", "network"];
@@ -31,6 +33,7 @@ function TargetDate({ date }: { date: string }) {
 
 export function WorkCard({
   work,
+  archived = false,
   startOpen,
   onChanged,
   onMoved,
@@ -38,6 +41,8 @@ export function WorkCard({
   onStartNext,
 }: {
   work: Work;
+  /** The client is archived, so nobody is chased. */
+  archived?: boolean;
   startOpen: boolean;
   /** A paper or the fee changed: here, or in another work after "mark there too". */
   onChanged: (w: Work) => void;
@@ -98,7 +103,7 @@ export function WorkCard({
 
   const quiet = "inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-subtle hover:text-ink disabled:opacity-60";
   return (
-    <li className="card">
+    <li id={`work-${work.id}`} className="card scroll-mt-24">
       <h3>
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 rounded-lg p-4 text-left">
           <span className="min-w-0 flex-1">
@@ -109,6 +114,11 @@ export function WorkCard({
                 ? work.target_date && <TargetDate date={work.target_date} />
                 : t(`works.${work.status}On`, { date: work.closed_at ? fmtDate(work.closed_at, lng) : "" })}
             </span>
+            {!open && isOpen && work.follow_up && (
+              <span className="mt-1.5 block">
+                <StatusChip status={work.follow_up.status} promisedOn={work.follow_up.promised_on} />
+              </span>
+            )}
             {!open && work.due > 0 && <span className="num mt-0.5 block text-xs text-subtle">{t("fees.dueShort", { amount: fmtTaka(work.due, lng) })}</span>}
           </span>
           <span className="flex shrink-0 flex-col items-end gap-1.5">
@@ -135,6 +145,7 @@ export function WorkCard({
       {open && (
         <div className="border-t border-line px-4 pb-3 pt-3">
           {also && <AlsoNeededNotice {...also} clientId={work.client_id} onMark={markThere} onDismiss={() => setAlso(null)} />}
+          {isOpen && !archived && <WorkFollowUp work={work} busy={busy} setBusy={setBusy} onChanged={onChanged} />}
           {work.items.length === 0 ? (
             <p className="py-2 text-sm text-subtle">{t("works.noPapers")}</p>
           ) : (

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CaretDown, CaretLeft, Folders, PencilSimple, Plus } from "@phosphor-icons/react";
 import { getClient, type Client } from "../../api/clients";
@@ -51,6 +51,13 @@ function ClientView({ id }: { id: number }) {
   }, [id]);
   useEffect(() => void load(), [load]);
 
+  // Coming from the follow-up list: show that work.
+  const asked = Number(useSearchParams()[0].get("work"));
+  const loaded = client !== null;
+  useEffect(() => {
+    if (loaded && asked) document.getElementById(`work-${asked}`)?.scrollIntoView({ block: "start" });
+  }, [loaded, asked]);
+
   if (!client) {
     return failed ? (
       <ErrorNotice action={{ label: t("clients.retry"), onClick: load }}>{t("clientForm.loadError")}</ErrorNotice>
@@ -60,6 +67,7 @@ function ClientView({ id }: { id: number }) {
   }
 
   const openWorks = works.filter((w) => w.status === "open");
+  const askedIsOpen = openWorks.some((w) => w.id === asked);
   const done = works.filter((w) => w.status !== "open");
   const due = works.reduce((sum, w) => sum + w.due, 0);
   // Finished work with a fee still due must not stay out of sight.
@@ -163,7 +171,7 @@ function ClientView({ id }: { id: number }) {
           ) : (
             <ul className="space-y-3">
               {openWorks.map((w, i) => (
-                <WorkCard key={w.id} work={w} startOpen={i === 0 || w.id === started?.id} onChanged={replace} onMoved={load} onFinished={onFinished} />
+                <WorkCard key={w.id} work={w} archived={client.archived} startOpen={(askedIsOpen ? w.id === asked : i === 0) || w.id === started?.id} onChanged={replace} onMoved={load} onFinished={onFinished} />
               ))}
             </ul>
           )}
