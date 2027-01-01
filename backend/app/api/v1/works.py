@@ -9,7 +9,7 @@ from app.api.v1.clients import ExistingClient
 from app.api.v1.work_types import existing_work_type
 from app.models.required_item import RequiredItem
 from app.models.work import Work
-from app.services import work_service
+from app.services import reminder_text, work_service
 from app.services.work_service import ItemStatus, WorkData
 
 router = APIRouter(tags=["works"], dependencies=[Depends(current_login)])
@@ -69,6 +69,13 @@ class ItemStatusOut(BaseModel):
     also_needed_in: list[AlsoNeededOut]
 
 
+class MissingPapersMessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    text: str
+    missing_count: int
+
+
 class CloseIn(BaseModel):
     even_if_missing: bool = False
 
@@ -115,6 +122,12 @@ def _existing_item(item_id: int, work: ExistingWork) -> RequiredItem:
 @router.get("/clients/{client_id}/works", response_model=list[WorkOut])
 def list_works(client: ExistingClient, db: DbSession) -> list[WorkOut]:
     return [_out(w) for w in work_service.list_works(db, client)]
+
+
+@router.get("/clients/{client_id}/missing-papers-message", response_model=MissingPapersMessageOut)
+def missing_papers_message(client: ExistingClient, db: DbSession) -> MissingPapersMessageOut:
+    """Text for the adviser to copy. Nothing is sent."""
+    return MissingPapersMessageOut.model_validate(reminder_text.missing_papers_message(db, client))
 
 
 @router.post("/clients/{client_id}/works", response_model=WorkOut, status_code=status.HTTP_201_CREATED)
