@@ -58,7 +58,7 @@ class AlsoNeeded:
     item: RequiredItem
 
 
-def _check_period(repeats: str, period: str) -> None:
+def check_period(repeats: str, period: str) -> None:
     if repeats == "once":
         valid = period == ""
     elif repeats == "monthly":
@@ -111,6 +111,15 @@ def next_period_started(work: Work, today: date | None = None) -> bool:
     return period is not None and _period_start(work.repeats, period) <= today
 
 
+def papers_again(work: Work) -> list[ItemData]:
+    """This work's papers, to be asked for again. What was "not needed" is left out."""
+    return [
+        ItemData(paper_id=i.paper_id, name_bn=i.name_bn, name_en=i.name_en, note=i.note)
+        for i in work.items
+        if i.status != "not_needed"
+    ]
+
+
 def start_next_work(db: Session, work: Work, who: Who = "adviser") -> Work:
     """The same work for the next period, asking for the same papers again.
 
@@ -138,11 +147,7 @@ def start_next_work(db: Session, work: Work, who: Who = "adviser") -> Work:
         period=period,
         label=work.label,
         target_date=_add_months(work.target_date, months) if work.target_date else None,
-        items=[
-            ItemData(paper_id=i.paper_id, name_bn=i.name_bn, name_en=i.name_en, note=i.note)
-            for i in work.items
-            if i.status != "not_needed"
-        ],
+        items=papers_again(work),
     )
     return create_work(db, client, work.work_type, data, who)
 
@@ -208,7 +213,7 @@ def _build_items(db: Session, work: Work, data: list[ItemData]) -> list[Required
 
 def _apply(db: Session, work: Work, work_type: WorkType, data: WorkData) -> None:
     repeats = data.repeats or work.repeats or work_type.repeats
-    _check_period(repeats, data.period)
+    check_period(repeats, data.period)
     _refuse_twin(db, work, work_type.id, data.period, data.label)
     if data.items is not None:
         work.items = _build_items(db, work, data.items)
@@ -220,6 +225,13 @@ def _apply(db: Session, work: Work, work_type: WorkType, data: WorkData) -> None
 def create_work(
     db: Session, client: Client, work_type: WorkType, data: WorkData, who: Who = "adviser"
 ) -> Work:
+    work = add_work(db, client, work_type, data, who)
+    db.commit()
+    return work
+
+
+def add_work(db: Session, client: Client, work_type: WorkType, data: WorkData, who: Who) -> Work:
+    """create_work without the commit, for starting several together."""
     if client.archived_at is not None:
         raise InvalidData("client_archived", "client_id")
     if work_type.archived_at is not None:
@@ -235,7 +247,6 @@ def create_work(
     db.flush()
     new = {"client_id": client.id, "work_type_id": work_type.id, **_snapshot(work)}
     audit_service.record(db, who, "work.created", "work", work.id, new=new)
-    db.commit()
     return work
 
 
