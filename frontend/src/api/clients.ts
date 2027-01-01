@@ -3,6 +3,11 @@ import { api } from "./client";
 export const clientTypes = ["individual", "proprietorship", "partnership", "company", "other"] as const;
 export type ClientType = (typeof clientTypes)[number];
 
+/** How the adviser reaches the client. The app only ever messages the first two. */
+export const contactWays = ["whatsapp", "email", "phone", "visit"] as const;
+export type ContactWay = (typeof contactWays)[number];
+export const isMessaged = (way: ContactWay) => way === "whatsapp" || way === "email";
+
 export type Contact = {
   id: number;
   name: string;
@@ -17,7 +22,7 @@ export type ClientListItem = {
   name: string;
   business_name: string;
   type: ClientType;
-  preferred_channel: "whatsapp" | "email";
+  preferred_channel: ContactWay;
   message_permission: boolean;
   archived: boolean;
   main_contact: Contact | null;
@@ -35,11 +40,13 @@ export type Client = {
   tin: string | null;
   bin: string | null;
   language: "bn" | "en";
-  preferred_channel: "whatsapp" | "email";
+  preferred_channel: ContactWay;
   private_notes: string;
   sending_mode: SendingMode | null;
   message_permission: boolean;
   archived: boolean;
+  /** Original papers of this client at the office. */
+  originals_held: number;
   contacts: Contact[];
   shared_details: { client_id: number; client_name: string; value: string }[];
 };

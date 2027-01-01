@@ -56,7 +56,7 @@ export function ContactFields({
               </button>
             </div>
             <div className="grid gap-3.5 sm:grid-cols-2">
-              <Field label={t("clientForm.contactName")}>
+              <Field label={t("clientForm.contactName")} error={errorFor(`contacts.${i}.name`)}>
                 {(p) => <input {...p} className={`${p.className} h-11`} maxLength={200} value={c.name} onChange={(e) => patch(c.key, { name: e.target.value })} />}
               </Field>
               <Field label={t("clientForm.role")}>

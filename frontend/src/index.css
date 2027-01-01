@@ -69,6 +69,12 @@
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
+  /* Printed sheets are plain black on white, to save ink. */
+  @media print {
+    html, body {
+      background: #fff;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;

@@ -3,9 +3,11 @@ import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Archive, ArrowCounterClockwise, WarningCircle } from "@phosphor-icons/react";
 import { ApiError } from "../../api/client";
-import { clientTypes, saveClient, sendingModes, setClientArchived, type Client, type ClientInput, type SendingMode } from "../../api/clients";
+import { clientTypes, contactWays, isMessaged, saveClient, sendingModes, setClientArchived, type Client, type ClientInput, type SendingMode } from "../../api/clients";
 import { ChoiceChips } from "../../components/form/ChoiceChips";
 import { Field } from "../../components/form/Field";
+import { useLang } from "../../i18n/useLang";
+import { fmtNumber } from "../../utils/format";
 import { ContactFields, newContact, type ContactDraft } from "./ContactFields";
 
 type Draft = Omit<ClientInput, "contacts"> & { contacts: ContactDraft[] };
@@ -16,7 +18,7 @@ const KNOWN_ERRORS = [
   "invalid_bin",
   "invalid_phone",
   "invalid_email",
-  "contact_needs_phone_or_email",
+  "contact_needs_name",
   "network",
 ] as const;
 
@@ -50,6 +52,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 export function ClientForm({ client }: { client: Client | null }) {
   const { t } = useTranslation();
+  const lng = useLang();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(() => draftFrom(client));
   const [error, setError] = useState<{ code: string; field: string | null } | null>(null);
@@ -58,6 +61,7 @@ export function ClientForm({ client }: { client: Client | null }) {
   const form = useRef<HTMLFormElement>(null);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }));
+  const messaged = isMessaged(draft.preferred_channel);
   const errorText = error && t(`clientForm.errors.${(KNOWN_ERRORS as readonly string[]).includes(error.code) ? error.code : "unknown"}`);
   const errorFor = (field: string) => (error?.field === field ? errorText : null);
 
@@ -82,7 +86,7 @@ export function ClientForm({ client }: { client: Client | null }) {
     setBusy(true);
     setError(null);
     try {
-      const saved = await saveClient(client?.id ?? null, { ...draft, contacts });
+      const saved = await saveClient(client?.id ?? null, { ...draft, message_permission: messaged && draft.message_permission, contacts });
       if (saved.shared_details.length > 0) setShared(saved);
       else navigate(`/clients/${saved.id}`);
     } catch (err) {
@@ -170,24 +174,28 @@ export function ClientForm({ client }: { client: Client | null }) {
 
       <Section title={t("clientForm.messages")}>
         <div className="grid gap-5">
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-5 shrink-0 accent-brand"
-              checked={draft.message_permission}
-              onChange={(e) => set("message_permission", e.target.checked)}
-            />
-            <span>
-              <span className="block text-sm font-semibold text-ink">{t("clientForm.permission")}</span>
-              <span className="block text-[12.5px] text-subtle">{t("clientForm.permissionHelp")}</span>
-            </span>
-          </label>
           <ChoiceChips
             label={t("clientForm.channel")}
-            options={(["whatsapp", "email"] as const).map((v) => ({ value: v, label: t(`channel.${v}`) }))}
+            options={contactWays.map((v) => ({ value: v, label: t(`channel.${v}`) }))}
             value={draft.preferred_channel}
             onChange={(v) => set("preferred_channel", v)}
           />
+          {messaged ? (
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-5 shrink-0 accent-brand"
+                checked={draft.message_permission}
+                onChange={(e) => set("message_permission", e.target.checked)}
+              />
+              <span>
+                <span className="block text-sm font-semibold text-ink">{t("clientForm.permission")}</span>
+                <span className="block text-[12.5px] text-subtle">{t("clientForm.permissionHelp")}</span>
+              </span>
+            </label>
+          ) : (
+            <p className="rounded-md bg-soft px-3.5 py-3 text-[13px] text-body">{t("clientForm.offlineHelp")}</p>
+          )}
           <ChoiceChips
             label={t("clientForm.language")}
             options={[
@@ -197,15 +205,17 @@ export function ClientForm({ client }: { client: Client | null }) {
             value={draft.language}
             onChange={(v) => set("language", v)}
           />
-          <ChoiceChips
-            label={t("clientForm.sendingMode")}
-            options={[
-              { value: "default", label: t("clientForm.modes.default") },
-              ...sendingModes.map((v) => ({ value: v, label: t(`clientForm.modes.${v}`) })),
-            ]}
-            value={draft.sending_mode ?? "default"}
-            onChange={(v) => set("sending_mode", v === "default" ? null : (v as SendingMode))}
-          />
+          {messaged && (
+            <ChoiceChips
+              label={t("clientForm.sendingMode")}
+              options={[
+                { value: "default", label: t("clientForm.modes.default") },
+                ...sendingModes.map((v) => ({ value: v, label: t(`clientForm.modes.${v}`) })),
+              ]}
+              value={draft.sending_mode ?? "default"}
+              onChange={(v) => set("sending_mode", v === "default" ? null : (v as SendingMode))}
+            />
+          )}
         </div>
       </Section>
 
@@ -222,6 +232,12 @@ export function ClientForm({ client }: { client: Client | null }) {
           <WarningCircle size={18} weight="fill" className="shrink-0" />
           {errorText}
         </div>
+      )}
+
+      {client && !client.archived && client.originals_held > 0 && (
+        <p className="rounded-md border border-line bg-soft px-3.5 py-3 text-[13px] font-medium text-body">
+          {t("originals.beforeArchive", { count: client.originals_held, n: fmtNumber(client.originals_held, lng) })}
+        </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

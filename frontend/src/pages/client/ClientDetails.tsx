@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { EnvelopeSimple, Phone } from "@phosphor-icons/react";
-import type { Client } from "../../api/clients";
+import { isMessaged, type Client } from "../../api/clients";
 import { SecretNumber } from "./SecretNumber";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -63,8 +63,9 @@ export function ClientDetails({ client }: { client: Client }) {
             <span className="whitespace-pre-line">{client.address}</span>
           </Row>
         )}
-        <Row label={t("clientForm.messages")}>
-          {client.message_permission ? t(`channel.${client.preferred_channel}`) : t("clients.noPermission")}
+        <Row label={t("clientForm.channel")}>
+          {t(`channel.${client.preferred_channel}`)}
+          {isMessaged(client.preferred_channel) && !client.message_permission && <span className="block text-xs text-subtle">{t("clients.noPermission")}</span>}
         </Row>
       </dl>
       {client.private_notes && (

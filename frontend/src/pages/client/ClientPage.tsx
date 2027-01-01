@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { CaretDown, CaretLeft, Folders, PencilSimple, Plus } from "@phosphor-icons/react";
-import { getClient, type Client } from "../../api/clients";
+import { getClient, isMessaged, type Client } from "../../api/clients";
 import { listWorks, startNextWork, type Work } from "../../api/works";
 import { Avatar } from "../../components/ui/Avatar";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
@@ -12,6 +12,7 @@ import { fmtNumber } from "../../utils/format";
 import { ClientDetails } from "./ClientDetails";
 import { MissingPapersMessage } from "./MissingPapersMessage";
 import { NextPeriodNotice } from "./NextPeriodNotice";
+import { Originals } from "./Originals";
 import { WorkCard } from "./WorkCard";
 import { workName } from "./workTitle";
 
@@ -139,7 +140,7 @@ function ClientView({ id }: { id: number }) {
               <ErrorNotice>{t("nextPeriod.failed")}</ErrorNotice>
             </div>
           )}
-          {missingIds && !client.archived && <MissingPapersMessage key={missingIds} clientId={id} hasPermission={client.message_permission} />}
+          {missingIds && !client.archived && <MissingPapersMessage key={missingIds} clientId={id} askPermission={isMessaged(client.preferred_channel) && !client.message_permission} />}
 
           {openWorks.length === 0 ? (
             <div className="card px-5 py-10 text-center">
@@ -179,7 +180,10 @@ function ClientView({ id }: { id: number }) {
             </div>
           )}
         </div>
-        <ClientDetails client={client} />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+          <ClientDetails client={client} />
+          <Originals clientId={id} />
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
-import type { ClientListItem } from "../../api/clients";
+import { isMessaged, type ClientListItem } from "../../api/clients";
 import { Avatar } from "../../components/ui/Avatar";
 
 function NoPermission() {
@@ -48,7 +48,7 @@ export function ClientRows({ clients }: { clients: ClientListItem[] }) {
                 <span className="num block truncate text-xs text-subtle">{contactLine(c)}</span>
               </td>
               <td className="py-3">
-                {c.message_permission ? (
+                {c.message_permission || !isMessaged(c.preferred_channel) ? (
                   <span className="text-[13px] text-body">{t(`channel.${c.preferred_channel}`)}</span>
                 ) : (
                   <NoPermission />
@@ -69,7 +69,7 @@ export function ClientRows({ clients }: { clients: ClientListItem[] }) {
               </Link>
               <div className="truncate text-xs text-subtle">{c.business_name || t(`clients.types.${c.type}`)}</div>
               <div className="num mt-1 truncate text-[13px] text-body">{contactLine(c) ?? t("clients.noContact")}</div>
-              {!c.message_permission && (
+              {!c.message_permission && isMessaged(c.preferred_channel) && (
                 <div className="mt-1.5">
                   <NoPermission />
                 </div>

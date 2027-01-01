@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Copy, X } from "@phosphor-icons/react";
+import { Link } from "react-router";
+import { Check, Copy, Printer, X } from "@phosphor-icons/react";
 import { getMissingPapersMessage } from "../../api/works";
 import { inputClass } from "../../components/form/Field";
 import { ErrorNotice } from "../../components/ui/ErrorNotice";
 import { copyFrom } from "../../utils/clipboard";
 
-/** One tap copies a message listing everything missing, for the adviser to paste into WhatsApp. The app sends nothing. */
-export function MissingPapersMessage({ clientId, hasPermission }: { clientId: number; hasPermission: boolean }) {
+/** Two ways to ask for what is missing: a printed sheet for clients who visit, or a message. One tap copies a message listing everything missing, for the adviser to paste into WhatsApp. The app sends nothing. */
+export function MissingPapersMessage({ clientId, askPermission }: { clientId: number; askPermission: boolean }) {
   const { t } = useTranslation();
   const [text, setText] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -46,18 +47,31 @@ export function MissingPapersMessage({ clientId, hasPermission }: { clientId: nu
     }
   }
 
+  const printLink = (
+    <Link
+      to={`/clients/${clientId}/paper-list`}
+      className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[13px] font-semibold text-body hover:text-ink"
+    >
+      <Printer size={16} />
+      {t("paperList.open")}
+    </Link>
+  );
+
   if (text === null) {
     return (
       <div className="mb-3 space-y-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={open}
-          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[13px] font-semibold text-body hover:text-ink disabled:opacity-60"
-        >
-          <Copy size={16} />
-          {t("missingMessage.open")}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={open}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-card px-4 text-[13px] font-semibold text-body hover:text-ink disabled:opacity-60"
+          >
+            <Copy size={16} />
+            {t("missingMessage.open")}
+          </button>
+          {printLink}
+        </div>
         {failed === "load" && <ErrorNotice action={{ label: t("clients.retry"), onClick: open }}>{t("missingMessage.loadError")}</ErrorNotice>}
       </div>
     );
@@ -74,7 +88,7 @@ export function MissingPapersMessage({ clientId, hasPermission }: { clientId: nu
           <X size={17} />
         </button>
       </div>
-      {!hasPermission && <p className="mt-3 rounded-md bg-soft px-3 py-2 text-[13px] text-body">{t("missingMessage.noPermission")}</p>}
+      {askPermission && <p className="mt-3 rounded-md bg-soft px-3 py-2 text-[13px] text-body">{t("missingMessage.noPermission")}</p>}
       <textarea
         ref={box}
         aria-label={t("missingMessage.title")}

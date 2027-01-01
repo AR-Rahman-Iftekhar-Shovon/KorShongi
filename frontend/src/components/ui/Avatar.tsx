@@ -1,4 +1,4 @@
-import type { Channel } from "../../demo-data/today";
+import type { ContactWay } from "../../api/clients";
 import { ChannelIcon } from "./ChannelIcon";
 
 // Soft, stable avatar colours derived from the name — no photos of real people.
@@ -19,7 +19,7 @@ const initials = (name: string) =>
     .join("")
     .toUpperCase();
 
-export function Avatar({ name, channel, size = 40 }: { name: string; channel?: Channel; size?: number }) {
+export function Avatar({ name, channel, size = 40 }: { name: string; channel?: ContactWay; size?: number }) {
   const hue = hues[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % hues.length];
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>

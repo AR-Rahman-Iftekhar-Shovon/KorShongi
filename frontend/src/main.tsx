@@ -13,6 +13,7 @@ import { TodayPage } from "./pages/today/TodayPage";
 import { ClientsPage } from "./pages/clients/ClientsPage";
 import { ClientPage } from "./pages/client/ClientPage";
 import { WorkFormPage } from "./pages/work-form/WorkFormPage";
+import { PaperListPage } from "./pages/paper-list/PaperListPage";
 import { StartManyPage } from "./pages/start-many/StartManyPage";
 import { WorkTypesPage } from "./pages/work-types/WorkTypesPage";
 import { WorkTypeFormPage } from "./pages/work-type-form/WorkTypeFormPage";
@@ -24,6 +25,8 @@ const router = createBrowserRouter([
   {
     element: <RequireLogin />,
     children: [
+      // On its own, without menus, so only the sheet is printed.
+      { path: "/clients/:id/paper-list", element: <PaperListPage /> },
       {
         element: <AppShell />,
         children: [
