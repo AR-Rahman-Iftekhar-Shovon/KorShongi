@@ -212,6 +212,33 @@ def test_adviser_edits_a_kind_without_touching_started_works(db, types, client):
 
 
 @requires_db
+def test_renaming_a_paper_shows_in_every_kind_but_not_in_started_works(db, types, client):
+    w = start(db, client, types["trade_licence"])
+    holding = types["holding_tax"]
+    receipt = holding.papers[1]
+
+    def save(name_bn, name_en):
+        row = TypePaperData(paper_id=receipt.paper_id, name_bn=name_bn, name_en=name_en)
+        return work_type_service.save_work_type(db, holding, WorkTypeData(name_bn="হোল্ডিং", papers=[row]))
+
+    save("পৌরকরের রশিদ", "City tax receipt")
+    db.expire_all()
+    assert "City tax receipt" in [p.paper.name_en for p in types["trade_licence"].papers]
+    assert item(w, "Holding tax receipt").status == "missing"
+    assert db.scalars(select(AuditLog).where(AuditLog.action == "paper.renamed")).one().new["name_bn"]
+
+    # No names sent: the shared name stays.
+    save("", "")
+    db.expire_all()
+    assert holding.papers[0].paper.name_en == "City tax receipt"
+
+    # Two papers with one name could not be told apart.
+    assert code(save, "X", "bank statement") == "paper_name_taken"
+    db.expire_all()
+    assert holding.papers[0].paper.name_bn == "পৌরকরের রশিদ"
+
+
+@requires_db
 def test_open_works_come_first_by_target_date(db, types, client):
     no_date = start(db, client, types["land_tax"])
     late = start(db, client, types["holding_tax"], target_date=date(2027, 3, 1))
@@ -226,6 +253,8 @@ def test_api_from_kind_to_closed_work(api, types, client):
     kinds = {t["name_en"]: t for t in api.get("/api/v1/work-types").json()}
     land = kinds["Land development tax"]
     assert [p["usual"] for p in land["papers"]] == [True, True, False]
+    assert api.get(f"/api/v1/work-types/{land['id']}").json() == land
+    assert api.get("/api/v1/work-types/9999").status_code == 404
 
     made = api.post(
         f"/api/v1/clients/{client.id}/works",
@@ -252,5 +281,5 @@ def test_api_from_kind_to_closed_work(api, types, client):
 @requires_db
 def test_work_api_needs_login(db):
     anonymous = TestClient(create_app())
-    for path in ["/work-types", "/papers", "/works/1", "/clients/1/works"]:
+    for path in ["/work-types", "/work-types/1", "/papers", "/works/1", "/clients/1/works"]:
         assert anonymous.get(f"/api/v1{path}").status_code == 401, path

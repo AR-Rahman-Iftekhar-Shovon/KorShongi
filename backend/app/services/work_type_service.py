@@ -17,7 +17,7 @@ Repeats = Literal["once", "monthly", "quarterly", "yearly"]
 
 
 class TypePaperData(BaseModel):
-    """Either an existing paper (paper_id) or a new one by name."""
+    """Either an existing paper (paper_id) or a new one by name. Both together rename the existing paper."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -53,6 +53,23 @@ def find_or_add_paper(db: Session, name_bn: str, name_en: str) -> Paper:
     return paper
 
 
+def _rename_paper(db: Session, paper: Paper, name_bn: str, name_en: str, field: str, who: Who) -> None:
+    """Papers are shared, so the new name shows in every kind of work. Started works keep the old one."""
+    old = {"name_bn": paper.name_bn, "name_en": paper.name_en}
+    new = {"name_bn": name_bn, "name_en": name_en}
+    if old == new:
+        return
+    same = []
+    if name_bn:
+        same.append(Paper.name_bn == name_bn)
+    if name_en:
+        same.append(func.lower(Paper.name_en) == name_en.lower())
+    if db.scalar(select(Paper.id).where(or_(*same), Paper.id != paper.id).limit(1)) is not None:
+        raise InvalidData("paper_name_taken", field)
+    paper.name_bn, paper.name_en = name_bn, name_en
+    audit_service.record(db, who, "paper.renamed", "paper", paper.id, old=old, new=new)
+
+
 def _snapshot(t: WorkType) -> dict[str, Any]:
     return {
         "name_bn": t.name_bn,
@@ -75,6 +92,8 @@ def save_work_type(
                 paper = db.get(Paper, p.paper_id)
                 if paper is None:
                     raise InvalidData("unknown_paper", f"papers.{i}.paper_id")
+                if p.name_bn or p.name_en:
+                    _rename_paper(db, paper, p.name_bn, p.name_en, f"papers.{i}.name_bn", who)
             elif p.name_bn or p.name_en:
                 paper = find_or_add_paper(db, p.name_bn, p.name_en)
             else:

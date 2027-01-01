@@ -83,6 +83,11 @@ def create_work_type(data: WorkTypeData, db: DbSession) -> WorkTypeOut:
     return _out(work_type_service.save_work_type(db, None, data))
 
 
+@router.get("/work-types/{work_type_id}", response_model=WorkTypeOut)
+def get_work_type(work_type: ExistingWorkType) -> WorkTypeOut:
+    return _out(work_type)
+
+
 @router.put("/work-types/{work_type_id}", response_model=WorkTypeOut)
 def update_work_type(data: WorkTypeData, work_type: ExistingWorkType, db: DbSession) -> WorkTypeOut:
     return _out(work_type_service.save_work_type(db, work_type, data))
