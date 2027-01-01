@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -7,6 +8,9 @@ from app.db.base import Base
 from app.models.payment import Payment
 from app.models.required_item import RequiredItem
 from app.models.work_type import WorkType
+
+if TYPE_CHECKING:
+    from app.models.follow_up import FollowUp
 
 
 class Work(Base):
@@ -39,6 +43,7 @@ class Work(Base):
     items: Mapped[list[RequiredItem]] = relationship(
         cascade="all, delete-orphan", order_by=RequiredItem.position, lazy="selectin"
     )
+    follow_up: Mapped[FollowUp | None] = relationship(back_populates="work", lazy="selectin")
     payments: Mapped[list[Payment]] = relationship(
         cascade="all, delete-orphan", order_by=(Payment.paid_on, Payment.id), lazy="selectin"
     )

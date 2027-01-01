@@ -7,9 +7,10 @@ from pydantic import BaseModel, ConfigDict
 from app.api.deps import DbSession, current_login
 from app.api.v1.clients import ExistingClient
 from app.api.v1.work_types import existing_work_type
+from app.models.follow_up import FollowUp
 from app.models.required_item import RequiredItem
 from app.models.work import Work
-from app.services import fee_service, reminder_text, work_service
+from app.services import fee_service, follow_up_rules, reminder_text, work_service
 from app.services.work_service import ItemStatus, WorkData
 
 router = APIRouter(tags=["works"], dependencies=[Depends(current_login)])
@@ -37,6 +38,17 @@ class PaymentOut(BaseModel):
     note: str
 
 
+class FollowUpOut(BaseModel):
+    status: follow_up_rules.Status
+    reason: str  # why the adviser is needed: silent, replied, no_permission, no_contact or ""
+    sending_mode: str | None
+    gap_days: int
+    max_tries: int
+    tries_used: int
+    next_action_at: datetime | None
+    promised_on: date | None
+
+
 class WorkOut(BaseModel):
     id: int
     client_id: int
@@ -62,6 +74,7 @@ class WorkOut(BaseModel):
     paid: int
     due: int
     payments: list[PaymentOut]
+    follow_up: FollowUpOut | None
 
 
 class NewWorkIn(WorkData):
@@ -100,6 +113,21 @@ class CloseIn(BaseModel):
     even_if_missing: bool = False
 
 
+def follow_up_out(f: FollowUp | None) -> FollowUpOut | None:
+    if f is None:
+        return None
+    return FollowUpOut(
+        status=follow_up_rules.status(f),
+        reason=f.reason,
+        sending_mode=f.sending_mode,
+        gap_days=f.gap_days,
+        max_tries=f.max_tries,
+        tries_used=f.tries_used,
+        next_action_at=f.next_action_at,
+        promised_on=f.promised_on,
+    )
+
+
 def work_out(w: Work) -> WorkOut:
     return WorkOut(
         id=w.id,
@@ -126,6 +154,7 @@ def work_out(w: Work) -> WorkOut:
         paid=fee_service.paid(w),
         due=fee_service.due(w),
         payments=[PaymentOut.model_validate(p) for p in w.payments],
+        follow_up=follow_up_out(w.follow_up),
     )
 
 

@@ -71,6 +71,27 @@ def plan_due(db: Session, now: datetime) -> list[Message]:
     return written
 
 
+@dataclass
+class Preview:
+    text: str
+    channel: str
+    receiver: str | None
+    allowed: bool  # the client agreed to get messages
+
+
+def preview(db: Session, work: Work) -> Preview:
+    """What the first reminder for this work would say, for the adviser to read before starting."""
+    client = db.get_one(Client, work.client_id)
+    people = _asked_as_one(db, client)
+    others = {f.work_id for f in _chased(db, [c.id for c in people]) if f.state == "active"}
+    return Preview(
+        text=missing_papers_message(db, client, {work.id, *others}).text,
+        channel=client.preferred_channel,
+        receiver=link_service.receiver(client),
+        allowed=client.message_permission,
+    )
+
+
 def approve(db: Session, m: Message, now: datetime) -> None:
     """The adviser says yes to exactly this text. If anything changed since, it must be looked at again."""
     if m.status != "pending_approval":
@@ -138,7 +159,7 @@ def mark_sent(db: Session, m: Message, now: datetime) -> None:
 def _chased(db: Session, client_ids: list[int]) -> list[FollowUp]:
     rows = select(FollowUp).join(FollowUp.work).where(Work.client_id.in_(client_ids), Work.status == "open")
     rows = rows.where(FollowUp.state.in_(["active", "promised"])).order_by(FollowUp.id)
-    return [f for f in db.scalars(rows) if rules.papers_missing(f)]
+    return [f for f in db.scalars(rows) if rules.papers_missing(f.work)]
 
 
 def _is_due(f: FollowUp, now: datetime) -> bool:

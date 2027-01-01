@@ -83,17 +83,17 @@ def test_reminders_wait_for_working_hours(asked, answer):
 def test_priority_follows_the_days_left(days, colour):
     today = date(2027, 1, 2)
     f = unsaved(target=today + timedelta(days=days))
-    assert rules.priority(f, office(), today) == colour
+    assert rules.priority(f.work, office(), today) == colour
     f.work.items[0].status = "received"
-    assert rules.priority(f, office(), today) == "green"
+    assert rules.priority(f.work, office(), today) == "green"
 
 
 def test_priority_without_a_date_and_when_the_adviser_is_needed():
     today = date(2027, 1, 2)
-    assert rules.priority(unsaved(), office(), today) == "green"
-    assert rules.priority(unsaved(state="needs_adviser", reason="silent"), office(), today) == "red"
+    assert rules.priority(unsaved().work, office(), today) == "green"
+    assert rules.priority(unsaved(state="needs_adviser", reason="silent").work, office(), today) == "red"
     far = unsaved(target=date(2027, 1, 12))
-    assert rules.priority(far, office(orange_days=10), today) == "orange"
+    assert rules.priority(far.work, office(orange_days=10), today) == "orange"
 
 
 @pytest.mark.parametrize(

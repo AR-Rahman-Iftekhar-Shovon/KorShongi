@@ -6,6 +6,7 @@ from app.api.v1 import (
     client_import,
     clients,
     fees,
+    follow_ups,
     health,
     links,
     originals,
@@ -22,5 +23,6 @@ router.include_router(links.router)
 router.include_router(work_types.router)
 router.include_router(works.router)
 router.include_router(fees.router)
+router.include_router(follow_ups.router)
 router.include_router(originals.router)
 router.include_router(bulk_works.router)

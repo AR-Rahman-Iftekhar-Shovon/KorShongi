@@ -30,4 +30,4 @@ class FollowUp(Base):
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # the plan, by the adviser
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    work: Mapped[Work] = relationship(lazy="joined")
+    work: Mapped[Work] = relationship(back_populates="follow_up", lazy="joined")

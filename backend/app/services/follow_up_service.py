@@ -3,6 +3,7 @@
 Writing and sending the reminders is in reminder_service. Nothing here contacts a client.
 """
 
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -22,13 +23,23 @@ from app.services.client_service import SendingMode
 from app.services.errors import InvalidData
 
 
-class FollowUpData(BaseModel):
+class PlanData(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sending_mode: SendingMode | None = None
     gap_days: int | None = Field(default=None, ge=1, le=60)  # None = as in the settings
     max_tries: int | None = Field(default=None, ge=1, le=10)
+
+
+class FollowUpData(PlanData):
     first_on: date | None = None  # None = as soon as sending is allowed
+
+
+@dataclass
+class BoardRow:
+    client: Client
+    work: Work
+    priority: rules.Priority
 
 
 def get_settings(db: Session) -> ReminderSettings:
@@ -51,6 +62,24 @@ def set_stopped(db: Session, stopped: bool, who: Who = "adviser") -> None:
 
 def for_work(db: Session, work: Work) -> FollowUp | None:
     return db.scalar(select(FollowUp).where(FollowUp.work_id == work.id))
+
+
+def board(db: Session, today: date) -> list[BoardRow]:
+    """Every open work that is chased, or is missing papers with nobody chasing them. Most urgent first."""
+    s = get_settings(db)
+    rows = (
+        select(Client, Work)
+        .join(Work, Work.client_id == Client.id)
+        .where(Work.status == "open", Client.archived_at.is_(None))
+    )
+    found = [
+        BoardRow(client, work, rules.priority(work, s, today))
+        for client, work in db.execute(rows).unique()
+        if work.follow_up is not None or rules.papers_missing(work)
+    ]
+    colours = ["red", "orange", "yellow", "green"]
+    found.sort(key=lambda r: (colours.index(r.priority), r.work.target_date or date.max, r.work.id))
+    return found
 
 
 def start(db: Session, work: Work, data: FollowUpData, now: datetime, who: Who = "adviser") -> FollowUp:
@@ -90,6 +119,18 @@ def approve_plan(db: Session, f: FollowUp, now: datetime) -> None:
     f.state, f.approved_at = "active", now
     f.next_action_at = rules.next_allowed(max(now, f.next_action_at or now), get_settings(db))
     _log(db, "adviser", "approved", f)
+    db.commit()
+
+
+def change_plan(db: Session, f: FollowUp, data: PlanData, who: Who = "adviser") -> None:
+    """Another gap, number of tries or sending mode. The next reminder keeps its date."""
+    s = get_settings(db)
+    old = {"gap_days": f.gap_days, "max_tries": f.max_tries, "sending_mode": f.sending_mode}
+    f.gap_days, f.max_tries = data.gap_days or s.gap_days, data.max_tries or s.max_tries
+    f.sending_mode = data.sending_mode
+    new = {"gap_days": f.gap_days, "max_tries": f.max_tries, "sending_mode": f.sending_mode}
+    if old != new:
+        audit_service.record(db, who, "follow_up.changed", "follow_up", f.id, old=old, new=new)
     db.commit()
 
 
