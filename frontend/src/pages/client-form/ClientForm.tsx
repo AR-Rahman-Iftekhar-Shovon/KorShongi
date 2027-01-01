@@ -84,7 +84,7 @@ export function ClientForm({ client }: { client: Client | null }) {
     try {
       const saved = await saveClient(client?.id ?? null, { ...draft, contacts });
       if (saved.shared_details.length > 0) setShared(saved);
-      else navigate("/clients");
+      else navigate(`/clients/${saved.id}`);
     } catch (err) {
       fail(err, sent);
     } finally {
@@ -119,7 +119,7 @@ export function ClientForm({ client }: { client: Client | null }) {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => navigate("/clients")} className="mt-5 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600">
+        <button type="button" onClick={() => navigate(`/clients/${shared.id}`)} className="mt-5 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-600">
           {t("clientForm.understood")}
         </button>
       </section>
@@ -228,7 +228,7 @@ export function ClientForm({ client }: { client: Client | null }) {
         <button type="submit" disabled={busy} className="h-11 rounded-full bg-brand px-6 text-sm font-semibold text-white hover:bg-brand-600 disabled:opacity-60">
           {t(busy ? "clientForm.saving" : "clientForm.save")}
         </button>
-        <button type="button" onClick={() => navigate("/clients")} className="h-11 rounded-full px-4 text-sm font-semibold text-subtle hover:text-ink">
+        <button type="button" onClick={() => navigate(client ? `/clients/${client.id}` : "/clients")} className="h-11 rounded-full px-4 text-sm font-semibold text-subtle hover:text-ink">
           {t("clientForm.cancel")}
         </button>
         {client && (

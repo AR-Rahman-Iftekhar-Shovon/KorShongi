@@ -35,7 +35,7 @@ export function ClientRows({ clients }: { clients: ClientListItem[] }) {
                 <span className="flex items-center gap-3">
                   <Avatar name={c.name} channel={c.preferred_channel} size={38} />
                   <span className="min-w-0">
-                    <Link to={`/clients/${c.id}/edit`} className="block truncate text-sm font-semibold text-ink after:absolute after:inset-0">
+                    <Link to={`/clients/${c.id}`} className="block truncate text-sm font-semibold text-ink after:absolute after:inset-0">
                       {c.name}
                     </Link>
                     <span className="block truncate text-xs text-subtle">{c.business_name}</span>
@@ -64,7 +64,7 @@ export function ClientRows({ clients }: { clients: ClientListItem[] }) {
           <li key={c.id} className="relative flex items-start gap-3 py-3.5">
             <Avatar name={c.name} channel={c.preferred_channel} size={42} />
             <div className="min-w-0 flex-1">
-              <Link to={`/clients/${c.id}/edit`} className="block truncate text-[15px] font-semibold text-ink after:absolute after:inset-0">
+              <Link to={`/clients/${c.id}`} className="block truncate text-[15px] font-semibold text-ink after:absolute after:inset-0">
                 {c.name}
               </Link>
               <div className="truncate text-xs text-subtle">{c.business_name || t(`clients.types.${c.type}`)}</div>

@@ -11,6 +11,8 @@ import { LoginPage } from "./pages/login/LoginPage";
 import { DevicesPage } from "./pages/devices/DevicesPage";
 import { TodayPage } from "./pages/today/TodayPage";
 import { ClientsPage } from "./pages/clients/ClientsPage";
+import { ClientPage } from "./pages/client/ClientPage";
+import { WorkFormPage } from "./pages/work-form/WorkFormPage";
 import { ClientFormPage } from "./pages/client-form/ClientFormPage";
 import { ComingSoonPage } from "./pages/placeholder/ComingSoonPage";
 
@@ -25,6 +27,9 @@ const router = createBrowserRouter([
           { index: true, element: <TodayPage /> },
           { path: "clients", element: <ClientsPage /> },
           { path: "clients/new", element: <ClientFormPage /> },
+          { path: "clients/:id", element: <ClientPage /> },
+          { path: "clients/:id/works/new", element: <WorkFormPage /> },
+          { path: "clients/:id/works/:workId/edit", element: <WorkFormPage /> },
           { path: "clients/:id/edit", element: <ClientFormPage /> },
           { path: "followups", element: <ComingSoonPage area="followups" /> },
           { path: "calendar", element: <ComingSoonPage area="calendar" /> },

@@ -1,0 +1,62 @@
+import { api } from "./client";
+
+export const repeatsOptions = ["once", "monthly", "quarterly", "yearly"] as const;
+export type Repeats = (typeof repeatsOptions)[number];
+
+/** "received" means it arrived, never that anyone checked it. */
+export type ItemStatus = "missing" | "received" | "not_needed";
+
+export type TypePaper = { paper_id: number; name_bn: string; name_en: string; usual: boolean; when_bn: string; when_en: string };
+export type WorkType = { id: number; name_bn: string; name_en: string; repeats: Repeats; archived: boolean; papers: TypePaper[] };
+
+export type WorkItem = {
+  id: number;
+  paper_id: number | null;
+  name_bn: string;
+  name_en: string;
+  note: string;
+  status: ItemStatus;
+  received_at: string | null;
+};
+
+export type Work = {
+  id: number;
+  client_id: number;
+  work_type_id: number;
+  type_name_bn: string;
+  type_name_en: string;
+  repeats: Repeats;
+  period: string;
+  label: string;
+  target_date: string | null;
+  notes: string;
+  submitted_on: string | null;
+  reference: string;
+  status: "open" | "closed" | "cancelled";
+  closed_at: string | null;
+  missing_count: number;
+  received_count: number;
+  items: WorkItem[];
+};
+
+/** Another open work of the same client that is still missing the paper that just arrived. */
+export type AlsoNeeded = Pick<Work, "type_name_bn" | "type_name_en" | "period" | "label"> & { work_id: number; item_id: number };
+
+export type WorkItemInput = { id: number | null; paper_id: number | null; name_bn: string; name_en: string; note: string };
+export type WorkInput = Pick<Work, "repeats" | "period" | "label" | "target_date" | "notes" | "submitted_on" | "reference"> & {
+  items: WorkItemInput[];
+};
+
+const send = <T>(path: string, method: "POST" | "PUT", body: unknown = {}) => api<T>(path, { method, body: JSON.stringify(body) });
+
+export const listWorkTypes = () => api<WorkType[]>("/work-types");
+export const listWorks = (clientId: number) => api<Work[]>(`/clients/${clientId}/works`);
+export const getWork = (id: number) => api<Work>(`/works/${id}`);
+export const createWork = (clientId: number, workTypeId: number, data: WorkInput) =>
+  send<Work>(`/clients/${clientId}/works`, "POST", { ...data, work_type_id: workTypeId });
+export const updateWork = (id: number, data: WorkInput) => send<Work>(`/works/${id}`, "PUT", data);
+export const setItemStatus = (workId: number, itemId: number, status: ItemStatus) =>
+  send<{ work: Work; also_needed_in: AlsoNeeded[] }>(`/works/${workId}/items/${itemId}/status`, "PUT", { status });
+export const closeWork = (id: number, evenIfMissing: boolean) => send<Work>(`/works/${id}/close`, "POST", { even_if_missing: evenIfMissing });
+export const cancelWork = (id: number) => send<Work>(`/works/${id}/cancel`, "POST");
+export const reopenWork = (id: number) => send<Work>(`/works/${id}/reopen`, "POST");

@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router";
+import { useTranslation } from "react-i18next";
+import { CaretDown, CaretLeft, Folders, PencilSimple, Plus } from "@phosphor-icons/react";
+import { getClient, type Client } from "../../api/clients";
+import { listWorks, type Work } from "../../api/works";
+import { Avatar } from "../../components/ui/Avatar";
+import { ErrorNotice } from "../../components/ui/ErrorNotice";
+import { useLang } from "../../i18n/useLang";
+import { fmtNumber } from "../../utils/format";
+import { ClientDetails } from "./ClientDetails";
+import { WorkCard } from "./WorkCard";
+
+/** /clients/:id — who the client is, and every work with its own papers. */
+export function ClientPage() {
+  const { id } = useParams();
+  return <ClientView key={id} id={Number(id)} />;
+}
+
+function ClientView({ id }: { id: number }) {
+  const { t } = useTranslation();
+  const lng = useLang();
+  const [client, setClient] = useState<Client | null>(null);
+  const [works, setWorks] = useState<Work[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [showDone, setShowDone] = useState(false);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const [c, w] = await Promise.all([getClient(id), listWorks(id)]);
+      setClient(c);
+      setWorks(w);
+    } catch {
+      setFailed(true);
+    }
+  }, [id]);
+  useEffect(() => void load(), [load]);
+
+  if (!client) {
+    return failed ? (
+      <ErrorNotice action={{ label: t("clients.retry"), onClick: load }}>{t("clientForm.loadError")}</ErrorNotice>
+    ) : (
+      <p className="py-10 text-center text-sm text-subtle">{t("clients.loading")}</p>
+    );
+  }
+
+  const openWorks = works.filter((w) => w.status === "open");
+  const done = works.filter((w) => w.status !== "open");
+  const replace = (next: Work) => setWorks((all) => all.map((w) => (w.id === next.id ? next : w)));
+  const addButton = (
+    <Link to={`/clients/${id}/works/new`} className="inline-flex h-10 items-center gap-1.5 rounded-full bg-brand px-4 text-[13px] font-semibold text-white hover:bg-brand-600">
+      <Plus size={16} weight="bold" />
+      {t("works.add")}
+    </Link>
+  );
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
+      <div>
+        <Link to="/clients" className="-ml-1 inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-subtle hover:text-ink">
+          <CaretLeft size={15} weight="bold" />
+          {t("clients.title")}
+        </Link>
+        <div className="mt-1 flex items-center gap-3.5">
+          <Avatar name={client.name} size={52} />
+          <div className="min-w-0 flex-1">
+            <h1 className="break-words text-[22px] font-bold leading-tight tracking-tight text-ink">{client.name}</h1>
+            <p className="mt-0.5 break-words text-[13px] text-subtle">
+              {[client.business_name, t(`clients.types.${client.type}`)].filter(Boolean).join(", ")}
+            </p>
+          </div>
+          <Link
+            to={`/clients/${id}/edit`}
+            aria-label={t("clientForm.editTitle")}
+            className="inline-flex size-10 shrink-0 items-center justify-center gap-1.5 rounded-full border border-line bg-card text-[13px] font-semibold text-body hover:text-ink sm:w-auto sm:px-4"
+          >
+            <PencilSimple size={17} />
+            <span className="hidden sm:inline">{t("works.edit")}</span>
+          </Link>
+        </div>
+      </div>
+
+      {failed && <ErrorNotice action={{ label: t("clients.retry"), onClick: load }}>{t("works.loadError")}</ErrorNotice>}
+      {client.archived && <p className="rounded-md border border-line bg-soft px-3.5 py-3 text-[13px] font-medium text-body">{t("client.archived")}</p>}
+
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="lg:order-2">
+          <div className="mb-3 flex min-h-10 items-center justify-between gap-3">
+            <h2 className="flex items-center gap-2 text-[17px] font-bold text-ink">
+              {t("works.title")}
+              {openWorks.length > 0 && (
+                <span className="num rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand">{fmtNumber(openWorks.length, lng)}</span>
+              )}
+            </h2>
+            {!client.archived && openWorks.length > 0 && addButton}
+          </div>
+
+          {openWorks.length === 0 ? (
+            <div className="card px-5 py-10 text-center">
+              <Folders size={32} className="mx-auto text-subtle" />
+              <p className="mx-auto mb-4 mt-2 max-w-sm text-sm text-body">{t("works.empty")}</p>
+              {!client.archived && addButton}
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {openWorks.map((w, i) => (
+                <WorkCard key={w.id} work={w} startOpen={i === 0} onChanged={replace} onMoved={load} />
+              ))}
+            </ul>
+          )}
+
+          {done.length > 0 && (
+            <div className="mt-4">
+              <button type="button" aria-expanded={showDone} onClick={() => setShowDone(!showDone)} className="inline-flex min-h-10 items-center gap-2 text-[13px] font-semibold text-subtle hover:text-ink">
+                <CaretDown size={15} weight="bold" className={`transition-transform ${showDone ? "rotate-180" : ""}`} />
+                {t("works.done", { n: fmtNumber(done.length, lng) })}
+              </button>
+              {showDone && (
+                <ul className="mt-2 space-y-3">
+                  {done.map((w) => (
+                    <WorkCard key={w.id} work={w} startOpen={false} onChanged={replace} onMoved={load} />
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+        <ClientDetails client={client} />
+      </div>
+    </div>
+  );
+}

@@ -34,3 +34,16 @@ export const dhakaHour = (d = new Date()) =>
 
 /** Bangla digits typed on a Bangla keyboard (০–৯) become 0–9, so codes and numbers work in either script. */
 export const toAsciiDigits = (s: string) => s.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6));
+
+export const fmtDate = (iso: string, lng: string) =>
+  new Intl.DateTimeFormat(localeFor(lng), { day: "numeric", month: "short", year: "numeric", timeZone: brand.timeZone }).format(new Date(iso));
+
+/** Today in Dhaka as "2027-01-31", whatever the device's own time zone is. */
+export const dhakaToday = () =>
+  new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: brand.timeZone }).format(new Date());
+
+/** Whole days from today to a "2027-01-31" date; negative when it has passed. */
+export const daysUntil = (date: string) => Math.round((Date.parse(date) - Date.parse(dhakaToday())) / 86_400_000);
+
+/** Papers and kinds of work have a Bangla and an English name; one of them may be empty. */
+export const pickName = (bn: string, en: string, lng: string) => (lng === "bn" ? bn || en : en || bn);
