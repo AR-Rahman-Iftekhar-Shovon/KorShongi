@@ -9,6 +9,10 @@ export type ItemStatus = "missing" | "received" | "not_needed";
 export type TypePaper = { paper_id: number; name_bn: string; name_en: string; usual: boolean; when_bn: string; when_en: string };
 export type WorkType = { id: number; name_bn: string; name_en: string; repeats: Repeats; archived: boolean; papers: TypePaper[] };
 
+export type Paper = { id: number; name_bn: string; name_en: string };
+/** With a paper_id, names are only sent to rename the shared paper. */
+export type WorkTypeInput = Pick<WorkType, "name_bn" | "name_en" | "repeats"> & { papers: (Omit<TypePaper, "paper_id"> & { paper_id: number | null })[] };
+
 export type WorkItem = {
   id: number;
   paper_id: number | null;
@@ -49,7 +53,12 @@ export type WorkInput = Pick<Work, "repeats" | "period" | "label" | "target_date
 
 const send = <T>(path: string, method: "POST" | "PUT", body: unknown = {}) => api<T>(path, { method, body: JSON.stringify(body) });
 
-export const listWorkTypes = () => api<WorkType[]>("/work-types");
+export const listWorkTypes = (archived = false) => api<WorkType[]>(`/work-types${archived ? "?archived=true" : ""}`);
+export const getWorkType = (id: number) => api<WorkType>(`/work-types/${id}`);
+export const saveWorkType = (id: number | null, data: WorkTypeInput) =>
+  send<WorkType>(id === null ? "/work-types" : `/work-types/${id}`, id === null ? "POST" : "PUT", data);
+export const setWorkTypeArchived = (id: number, archived: boolean) => send<WorkType>(`/work-types/${id}/${archived ? "archive" : "restore"}`, "POST");
+export const listPapers = () => api<Paper[]>("/papers");
 export const listWorks = (clientId: number) => api<Work[]>(`/clients/${clientId}/works`);
 export const getWork = (id: number) => api<Work>(`/works/${id}`);
 export const createWork = (clientId: number, workTypeId: number, data: WorkInput) =>

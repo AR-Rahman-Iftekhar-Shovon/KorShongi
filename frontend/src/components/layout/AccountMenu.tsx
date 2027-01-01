@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { DeviceMobile, SignOut } from "@phosphor-icons/react";
+import { DeviceMobile, ListChecks, SignOut } from "@phosphor-icons/react";
 import { Avatar } from "../ui/Avatar";
 import { useAuth } from "../../auth/AuthProvider";
 
@@ -46,6 +46,15 @@ export function AccountMenu({ size = 40 }: { size?: number }) {
             <div className="truncate text-xs text-subtle">@{me.username}</div>
           </div>
           <div className="my-1 border-t border-line" />
+          <Link
+            to="/settings/work-types"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-sm font-medium text-body hover:bg-soft hover:text-ink"
+          >
+            <ListChecks size={18} />
+            {t("workTypes.title")}
+          </Link>
           <Link
             to="/settings/devices"
             role="menuitem"

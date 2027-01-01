@@ -13,6 +13,8 @@ import { TodayPage } from "./pages/today/TodayPage";
 import { ClientsPage } from "./pages/clients/ClientsPage";
 import { ClientPage } from "./pages/client/ClientPage";
 import { WorkFormPage } from "./pages/work-form/WorkFormPage";
+import { WorkTypesPage } from "./pages/work-types/WorkTypesPage";
+import { WorkTypeFormPage } from "./pages/work-type-form/WorkTypeFormPage";
 import { ClientFormPage } from "./pages/client-form/ClientFormPage";
 import { ComingSoonPage } from "./pages/placeholder/ComingSoonPage";
 
@@ -36,6 +38,9 @@ const router = createBrowserRouter([
           { path: "inbox", element: <ComingSoonPage area="inbox" /> },
           { path: "chat", element: <ComingSoonPage area="chat" /> },
           { path: "more", element: <ComingSoonPage area="more" /> },
+          { path: "settings/work-types", element: <WorkTypesPage /> },
+          { path: "settings/work-types/new", element: <WorkTypeFormPage /> },
+          { path: "settings/work-types/:id", element: <WorkTypeFormPage /> },
           { path: "settings/devices", element: <DevicesPage /> },
         ],
       },

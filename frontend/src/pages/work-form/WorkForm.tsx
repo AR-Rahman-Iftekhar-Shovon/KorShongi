@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../api/client";
 import type { Client } from "../../api/clients";
@@ -102,6 +102,11 @@ export function WorkForm({ client, work, types }: { client: Client; work: Work |
             onChange={(v) => pickType(Number(v))}
           />
           {types.length === 0 && <p className="text-sm text-subtle">{t("workForm.noKinds")}</p>}
+          {typeId === null && (
+            <Link to="/settings/work-types" className="mt-3 inline-flex min-h-9 items-center text-[13px] font-semibold text-brand hover:underline">
+              {t("workForm.editKinds")}
+            </Link>
+          )}
         </section>
       )}
 
