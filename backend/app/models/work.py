@@ -1,9 +1,10 @@
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, String, Text, func
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.payment import Payment
 from app.models.required_item import RequiredItem
 from app.models.work_type import WorkType
 
@@ -27,6 +28,9 @@ class Work(Base):
     # Filled in by the adviser after filing: when, and the receipt or acknowledgement number
     submitted_on: Mapped[date | None] = mapped_column(Date)
     reference: Mapped[str] = mapped_column(String(100), default="")
+    # The adviser's own fee in whole taka, typed in by them. None = not written down. Never a tax amount.
+    fee: Mapped[int | None] = mapped_column(Integer)
+    discount: Mapped[int] = mapped_column(Integer, default=0)
     status: Mapped[str] = mapped_column(String(10), default="open", index=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -34,4 +38,7 @@ class Work(Base):
     work_type: Mapped[WorkType] = relationship(lazy="joined")
     items: Mapped[list[RequiredItem]] = relationship(
         cascade="all, delete-orphan", order_by=RequiredItem.position, lazy="selectin"
+    )
+    payments: Mapped[list[Payment]] = relationship(
+        cascade="all, delete-orphan", order_by=(Payment.paid_on, Payment.id), lazy="selectin"
     )

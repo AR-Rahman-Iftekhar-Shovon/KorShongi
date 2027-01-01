@@ -9,7 +9,7 @@ from app.api.v1.clients import ExistingClient
 from app.api.v1.work_types import existing_work_type
 from app.models.required_item import RequiredItem
 from app.models.work import Work
-from app.services import reminder_text, work_service
+from app.services import fee_service, reminder_text, work_service
 from app.services.work_service import ItemStatus, WorkData
 
 router = APIRouter(tags=["works"], dependencies=[Depends(current_login)])
@@ -25,6 +25,16 @@ class ItemOut(BaseModel):
     note: str
     status: str
     received_at: datetime | None
+
+
+class PaymentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    amount: int
+    paid_on: date
+    method: str
+    note: str
 
 
 class WorkOut(BaseModel):
@@ -47,6 +57,11 @@ class WorkOut(BaseModel):
     next_period: str | None  # None when the work does not repeat
     next_period_started: bool
     items: list[ItemOut]
+    fee: int | None  # the adviser's own fee, in taka
+    discount: int
+    paid: int
+    due: int
+    payments: list[PaymentOut]
 
 
 class NewWorkIn(WorkData):
@@ -82,7 +97,7 @@ class CloseIn(BaseModel):
     even_if_missing: bool = False
 
 
-def _out(w: Work) -> WorkOut:
+def work_out(w: Work) -> WorkOut:
     return WorkOut(
         id=w.id,
         client_id=w.client_id,
@@ -103,6 +118,11 @@ def _out(w: Work) -> WorkOut:
         next_period=work_service.next_period(w),
         next_period_started=work_service.next_period_started(w),
         items=[ItemOut.model_validate(i) for i in w.items],
+        fee=w.fee,
+        discount=w.discount,
+        paid=fee_service.paid(w),
+        due=fee_service.due(w),
+        payments=[PaymentOut.model_validate(p) for p in w.payments],
     )
 
 
@@ -125,7 +145,7 @@ def _existing_item(item_id: int, work: ExistingWork) -> RequiredItem:
 
 @router.get("/clients/{client_id}/works", response_model=list[WorkOut])
 def list_works(client: ExistingClient, db: DbSession) -> list[WorkOut]:
-    return [_out(w) for w in work_service.list_works(db, client)]
+    return [work_out(w) for w in work_service.list_works(db, client)]
 
 
 @router.get("/clients/{client_id}/missing-papers-message", response_model=MissingPapersMessageOut)
@@ -138,17 +158,17 @@ def missing_papers_message(client: ExistingClient, db: DbSession) -> MissingPape
 def create_work(body: NewWorkIn, client: ExistingClient, db: DbSession) -> WorkOut:
     work_type = existing_work_type(body.work_type_id, db)
     data = WorkData(**body.model_dump(exclude={"work_type_id"}))
-    return _out(work_service.create_work(db, client, work_type, data))
+    return work_out(work_service.create_work(db, client, work_type, data))
 
 
 @router.get("/works/{work_id}", response_model=WorkOut)
 def get_work(work: ExistingWork) -> WorkOut:
-    return _out(work)
+    return work_out(work)
 
 
 @router.put("/works/{work_id}", response_model=WorkOut)
 def update_work(data: WorkData, work: ExistingWork, db: DbSession) -> WorkOut:
-    return _out(work_service.update_work(db, work, data))
+    return work_out(work_service.update_work(db, work, data))
 
 
 @router.put("/works/{work_id}/items/{item_id}/status", response_model=ItemStatusOut)
@@ -160,7 +180,7 @@ def set_item_status(
 ) -> ItemStatusOut:
     also = work_service.set_item_status(db, work, item, body.status)
     return ItemStatusOut(
-        work=_out(work),
+        work=work_out(work),
         also_needed_in=[
             AlsoNeededOut(
                 work_id=a.work.id,
@@ -177,19 +197,19 @@ def set_item_status(
 
 @router.post("/works/{work_id}/close", response_model=WorkOut)
 def close_work(body: CloseIn, work: ExistingWork, db: DbSession) -> WorkOut:
-    return _out(work_service.close_work(db, work, body.even_if_missing))
+    return work_out(work_service.close_work(db, work, body.even_if_missing))
 
 
 @router.post("/works/{work_id}/cancel", response_model=WorkOut)
 def cancel_work(work: ExistingWork, db: DbSession) -> WorkOut:
-    return _out(work_service.cancel_work(db, work))
+    return work_out(work_service.cancel_work(db, work))
 
 
 @router.post("/works/{work_id}/next", response_model=WorkOut, status_code=status.HTTP_201_CREATED)
 def start_next_work(work: ExistingWork, db: DbSession) -> WorkOut:
-    return _out(work_service.start_next_work(db, work))
+    return work_out(work_service.start_next_work(db, work))
 
 
 @router.post("/works/{work_id}/reopen", response_model=WorkOut)
 def reopen_work(work: ExistingWork, db: DbSession) -> WorkOut:
-    return _out(work_service.reopen_work(db, work))
+    return work_out(work_service.reopen_work(db, work))

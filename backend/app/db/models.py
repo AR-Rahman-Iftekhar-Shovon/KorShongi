@@ -7,6 +7,7 @@ from app.models.contact import Contact
 from app.models.login_session import LoginSession
 from app.models.original_paper import OriginalPaper
 from app.models.paper import Paper
+from app.models.payment import Payment
 from app.models.required_item import RequiredItem
 from app.models.user import User
 from app.models.work import Work
@@ -20,6 +21,7 @@ __all__ = [
     "LoginSession",
     "OriginalPaper",
     "Paper",
+    "Payment",
     "RequiredItem",
     "User",
     "Work",
