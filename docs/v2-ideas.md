@@ -2,19 +2,27 @@
 
 New ideas go here instead of into v1 (see `requirements-v1.md`, "Put new ideas in a version 2 list"). Each entry says what it is, why it came up and what v1 already does about it.
 
-## Suggestions from how advisers work, waiting for the owner's choice
+## Added to v1 (decision C-19)
 
-Not in the v1 requirements. "Small" means it fits the current design without changing it.
+Not in the original requirements. Listed in the order they will be built.
 
-| ID | Idea | Why it matters in practice | Size | Claude's advice |
-|----|------|----------------------------|------|-----------------|
-| S-01 | **Next period in one tap.** Close December VAT, get January VAT with the same papers. | The same work returns every month or year. | Small | v1 |
-| S-02 | **Start one kind of work for many clients.** | In tax season every client needs income tax work at once. | Small | v1 |
-| S-03 | **Fees.** Agreed fee per work, what was paid, what is due. | Advisers live on these fees and lose track of dues. Separate from tax amounts. | Medium | v1, after the client page |
-| S-04 | **Original papers register.** Which originals the office holds, and when they were returned. | Lost deeds and licences cause disputes. | Small | v1 |
-| S-05 | **Notices and hearings.** A letter from the tax office with its date and papers. | Missing one is costly for the client. | Small: a kind of work plus a meeting | v1 |
-| S-06 | **Linked clients.** One owner, several businesses, spouse. | The same person is asked once, not three times. | Medium | v2 |
-| S-07 | **Client file as one download.** All papers of one work in a zip or PDF. | Handy when filing or answering an audit. | Medium | v2 |
+| ID | Feature | Why it matters in practice | When |
+|----|---------|----------------------------|------|
+| S-01 | **Next period in one tap.** Finish December VAT, get January VAT with the same papers. | The same work returns every month or year. | After the paper list screen |
+| S-02 | **Start one kind of work for many clients.** | In tax season every client needs income tax work at once. | After S-01 |
+| S-04 | **Original papers register.** Which originals the office holds, and when they were returned. | Lost deeds and licences cause disputes. | After S-02 |
+| S-03 | **Fees.** Agreed fee per work, what was paid, what is due. | Advisers live on these fees and lose track of dues. Separate from tax amounts. | After S-04 |
+| S-06 | **Linked clients.** One owner, several businesses, spouse. | The same person is asked once, not three times. | Before the follow-up engine |
+| S-05 | **Notices and hearings.** A letter from the tax office with its date and papers. | Missing one is costly for the client. | With meetings and calendar |
+| S-07 | **One download per work.** All its papers in a zip. | Handy when filing or answering an audit. | Once files can be uploaded |
+
+## New suggestions, waiting for the owner's choice
+
+| ID | Idea | Why it matters in practice | Size |
+|----|------|----------------------------|------|
+| S-08 | **Import clients from Excel.** Check the rows on screen, then add them together. | An adviser already has a client list; typing it all in again is a barrier to starting. | Medium |
+| S-09 | **Copy the missing papers as a message.** In the client's language, to paste into WhatsApp by hand. | Useful before WhatsApp is connected, and when it is down. | Small |
+| S-10 | **Expiry dates.** Trade licence, import registration and similar, with a reminder to the adviser, who enters the date. | Renewals are easy to forget and bring the next work. | Small |
 
 ## Later versions
 
