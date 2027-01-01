@@ -1,10 +1,11 @@
 from fastapi import APIRouter
 
-from app.api.v1 import auth, bulk_works, clients, fees, health, originals, work_types, works
+from app.api.v1 import auth, bulk_works, client_import, clients, fees, health, originals, work_types, works
 
 router = APIRouter(prefix="/api/v1")
 router.include_router(health.router)
 router.include_router(auth.router)
+router.include_router(client_import.router)
 router.include_router(clients.router)
 router.include_router(work_types.router)
 router.include_router(works.router)

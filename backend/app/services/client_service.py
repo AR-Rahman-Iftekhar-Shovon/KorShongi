@@ -166,13 +166,22 @@ def _snapshot(client: Client) -> dict[str, Any]:
 
 
 def create_client(db: Session, data: ClientData, who: Who = "adviser") -> Client:
-    client = Client()
-    _apply(client, data)
-    db.add(client)
+    return create_clients(db, [data], who)[0]
+
+
+def create_clients(db: Session, rows: list[ClientData], who: Who = "adviser") -> list[Client]:
+    """Add them all in one go, or none when one is refused."""
+    clients = []
+    for data in rows:
+        client = Client()
+        _apply(client, data)
+        clients.append(client)
+    db.add_all(clients)
     db.flush()
-    audit_service.record(db, who, "client.created", "client", client.id, new=_snapshot(client))
+    for client in clients:
+        audit_service.record(db, who, "client.created", "client", client.id, new=_snapshot(client))
     db.commit()
-    return client
+    return clients
 
 
 def get_client(db: Session, client_id: int) -> Client | None:
